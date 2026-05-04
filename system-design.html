@@ -1,0 +1,2006 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>System Design — Examples, Questions &amp; Visual Guide</title>
+  <style>
+    /* ─── Reset & Base ─── */
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --bg:#0f172a;--surface:#1e293b;--card:#334155;--border:#475569;
+      --accent:#38bdf8;--accent2:#818cf8;--accent3:#34d399;--accent4:#f472b6;
+      --accent5:#fb923c;--text:#e2e8f0;--muted:#94a3b8;--white:#f8fafc;
+      --radius:12px;--shadow:0 4px 24px rgba(0,0,0,.35);
+    }
+    html{scroll-behavior:smooth}
+    body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7;padding:0}
+
+    /* ─── Header ─── */
+    header{background:linear-gradient(135deg,#0f172a 0%,#1e3a5f 50%,#0f172a 100%);text-align:center;padding:60px 20px 50px;border-bottom:1px solid var(--border)}
+    header h1{font-size:2.8rem;background:linear-gradient(90deg,var(--accent),var(--accent2),var(--accent4));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:12px}
+    header p{color:var(--muted);font-size:1.15rem;max-width:700px;margin:0 auto}
+
+    /* ─── Navigation ─── */
+    nav.toc{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 20px;position:sticky;top:0;z-index:100;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+    nav.toc a{color:var(--accent);text-decoration:none;padding:6px 16px;border-radius:20px;font-size:.88rem;border:1px solid var(--border);transition:.2s}
+    nav.toc a:hover{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+
+    /* ─── Sections ─── */
+    .container{max-width:1200px;margin:0 auto;padding:40px 24px}
+    section{margin-bottom:60px}
+    h2.section-title{font-size:2rem;color:var(--accent);margin-bottom:8px;display:flex;align-items:center;gap:10px}
+    h2.section-title .icon{font-size:1.6rem}
+    .section-subtitle{color:var(--muted);margin-bottom:30px;font-size:1rem}
+    h3{color:var(--white);font-size:1.35rem;margin:24px 0 12px}
+    h4{color:var(--accent3);font-size:1.1rem;margin:16px 0 8px}
+
+    /* ─── Cards ─── */
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:28px;margin-bottom:24px;box-shadow:var(--shadow)}
+    .card-accent{border-left:4px solid var(--accent)}
+    .card-green{border-left:4px solid var(--accent3)}
+    .card-pink{border-left:4px solid var(--accent4)}
+    .card-orange{border-left:4px solid var(--accent5)}
+    .card-purple{border-left:4px solid var(--accent2)}
+
+    /* ─── Grid ─── */
+    .grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:24px}
+    .grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+    .grid-4{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+
+    /* ─── Diagrams (ASCII-art style boxes) ─── */
+    .diagram{background:#0c1222;border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin:16px 0;overflow-x:auto;font-family:'Cascadia Code','Fira Code',monospace;font-size:.82rem;line-height:1.5;color:var(--accent3);white-space:pre}
+    .diagram .hl{color:var(--accent)}
+    .diagram .hl2{color:var(--accent4)}
+    .diagram .hl3{color:var(--accent5)}
+
+    /* ─── SVG diagrams ─── */
+    .svg-diagram{display:flex;justify-content:center;margin:20px 0;overflow-x:auto}
+    .svg-diagram svg{max-width:100%;height:auto}
+
+    /* ─── Tags ─── */
+    .tag{display:inline-block;padding:3px 12px;border-radius:14px;font-size:.78rem;font-weight:600;margin:2px 4px}
+    .tag-blue{background:#38bdf822;color:var(--accent);border:1px solid var(--accent)}
+    .tag-green{background:#34d39922;color:var(--accent3);border:1px solid var(--accent3)}
+    .tag-pink{background:#f472b622;color:var(--accent4);border:1px solid var(--accent4)}
+    .tag-orange{background:#fb923c22;color:var(--accent5);border:1px solid var(--accent5)}
+    .tag-purple{background:#818cf822;color:var(--accent2);border:1px solid var(--accent2)}
+
+    /* ─── Tables ─── */
+    table{width:100%;border-collapse:collapse;margin:16px 0;font-size:.92rem}
+    th,td{text-align:left;padding:12px 16px;border-bottom:1px solid var(--border)}
+    th{background:var(--card);color:var(--accent);font-weight:600}
+    tr:hover td{background:var(--card)}
+
+    /* ─── Lists ─── */
+    ul,ol{padding-left:24px;margin:8px 0}
+    li{margin:6px 0}
+    li::marker{color:var(--accent)}
+
+    /* ─── Highlight box ─── */
+    .highlight{background:linear-gradient(135deg,#38bdf811,#818cf811);border:1px solid var(--accent2);border-radius:var(--radius);padding:20px 24px;margin:16px 0}
+    .tip-box{background:#34d39910;border:1px solid var(--accent3);border-radius:var(--radius);padding:16px 20px;margin:12px 0}
+    .warn-box{background:#fb923c10;border:1px solid var(--accent5);border-radius:var(--radius);padding:16px 20px;margin:12px 0}
+
+    /* ─── Collapsible ─── */
+    details{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin:12px 0;overflow:hidden}
+    summary{padding:16px 20px;cursor:pointer;font-weight:600;color:var(--white);user-select:none}
+    summary:hover{color:var(--accent)}
+    details[open] summary{border-bottom:1px solid var(--border)}
+    details .inner{padding:20px}
+
+    /* ─── Question card ─── */
+    .q-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;transition:transform .15s}
+    .q-card:hover{transform:translateY(-3px);box-shadow:0 8px 30px rgba(0,0,0,.4)}
+    .q-card-header{padding:16px 20px;font-weight:700;color:var(--white);display:flex;align-items:center;gap:10px}
+    .q-card-body{padding:0 20px 20px;color:var(--muted);font-size:.92rem}
+    .q-num{background:var(--accent);color:var(--bg);width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.82rem;flex-shrink:0}
+
+    /* ─── Responsive ─── */
+    @media(max-width:768px){
+      header h1{font-size:2rem}
+      .grid-2,.grid-3,.grid-4{grid-template-columns:1fr}
+      nav.toc{gap:4px}nav.toc a{font-size:.78rem;padding:4px 10px}
+    }
+
+    /* ─── Step boxes ─── */
+    .step{display:flex;gap:16px;margin:16px 0}
+    .step-num{width:36px;height:36px;border-radius:50%;background:var(--accent);color:var(--bg);display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;font-size:.9rem}
+    .step-content{flex:1}
+    .step-content h4{margin-top:0}
+
+    /* ─── Flow arrows ─── */
+    .flow{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:16px 0}
+    .flow-box{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px 18px;font-size:.88rem;font-weight:600;color:var(--white)}
+    .flow-arrow{color:var(--accent);font-size:1.4rem}
+    .flow-box.primary{border-color:var(--accent);color:var(--accent)}
+    .flow-box.green{border-color:var(--accent3);color:var(--accent3)}
+    .flow-box.pink{border-color:var(--accent4);color:var(--accent4)}
+    .flow-box.orange{border-color:var(--accent5);color:var(--accent5)}
+
+    /* ─── Comparison ─── */
+    .vs{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:start;margin:16px 0}
+    .vs-divider{display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--accent4);font-size:1.2rem;padding-top:40px}
+    @media(max-width:600px){.vs{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+
+<!-- ═══════════ HEADER ═══════════ -->
+<header>
+  <h1>⚙️ System Design — Complete Guide</h1>
+  <p>Examples, questions, visual diagrams, tips &amp; tricks — everything you need to ace system design interviews and build robust distributed systems.</p>
+</header>
+
+<!-- ═══════════ NAVIGATION ═══════════ -->
+<nav class="toc">
+  <a href="#fundamentals">Fundamentals</a>
+  <a href="#building-blocks">Building Blocks</a>
+  <a href="#framework">Interview Framework</a>
+  <a href="#tips">Tips &amp; Tricks</a>
+  <a href="#questions">Top 30 Questions</a>
+  <a href="#ex-url">URL Shortener</a>
+  <a href="#ex-chat">Chat System</a>
+  <a href="#ex-newsfeed">News Feed</a>
+  <a href="#ex-ratelimiter">Rate Limiter</a>
+  <a href="#ex-notif">Notification</a>
+  <a href="#ex-search">Search Engine</a>
+  <a href="#ex-storage">Cloud Storage</a>
+  <a href="#ex-video">Video Streaming</a>
+  <a href="#ex-ecommerce">E-Commerce</a>
+  <a href="#ex-rideshare">Ride Sharing</a>
+  <a href="#ex-twitter">Twitter / X</a>
+  <a href="#ex-cache">Distributed Cache</a>
+  <a href="#tradeoffs">Trade-offs</a>
+  <a href="#cap">CAP Theorem</a>
+  <a href="#scaling">Scaling Patterns</a>
+  <a href="#cheatsheet">Cheat Sheet</a>
+</nav>
+
+<div class="container">
+
+<!-- ═══════════════════════════════════════════════ -->
+<!--  SECTION 1 — FUNDAMENTALS                      -->
+<!-- ═══════════════════════════════════════════════ -->
+<section id="fundamentals">
+  <h2 class="section-title"><span class="icon">📐</span> Core Fundamentals</h2>
+  <p class="section-subtitle">The building blocks every system design relies on.</p>
+
+  <div class="grid-2">
+    <!-- Scalability -->
+    <div class="card card-accent">
+      <h3>Scalability</h3>
+      <p>The ability of a system to handle growing amounts of work by adding resources.</p>
+      <h4>Vertical Scaling (Scale Up)</h4>
+      <ul>
+        <li>Add more CPU, RAM, or disk to a single machine</li>
+        <li>Simpler — no code changes needed</li>
+        <li>Has a hardware ceiling; single point of failure</li>
+      </ul>
+      <h4>Horizontal Scaling (Scale Out)</h4>
+      <ul>
+        <li>Add more machines to the pool</li>
+        <li>Requires load balancing &amp; stateless services</li>
+        <li>Virtually unlimited; enables fault tolerance</li>
+      </ul>
+      <div class="diagram">
+Vertical                     Horizontal
+┌──────────┐       ┌───┐ ┌───┐ ┌───┐ ┌───┐
+│  BIG BOX │       │ S │ │ S │ │ S │ │ S │
+│  64 CPU  │  vs   │ 1 │ │ 2 │ │ 3 │ │ 4 │
+│  512 GB  │       └───┘ └───┘ └───┘ └───┘
+└──────────┘           ▲ Load Balancer ▲
+      </div>
+    </div>
+
+    <!-- Latency vs Throughput -->
+    <div class="card card-green">
+      <h3>Latency vs Throughput</h3>
+      <p><strong>Latency</strong> — time to complete a single request (ms).</p>
+      <p><strong>Throughput</strong> — number of requests handled per unit of time (req/s).</p>
+      <table>
+        <tr><th>Metric</th><th>Good Target</th><th>Example</th></tr>
+        <tr><td>Latency (P99)</td><td>&lt; 200 ms</td><td>API response</td></tr>
+        <tr><td>Throughput</td><td>10k+ req/s</td><td>Web server</td></tr>
+        <tr><td>Bandwidth</td><td>1 Gbps+</td><td>Video CDN</td></tr>
+      </table>
+      <div class="tip-box">💡 <strong>Tip:</strong> Optimize for the metric that matters most. A batch pipeline cares about throughput; a real-time API cares about latency.</div>
+    </div>
+
+    <!-- Availability -->
+    <div class="card card-pink">
+      <h3>Availability &amp; Reliability</h3>
+      <table>
+        <tr><th>Availability</th><th>Downtime / year</th><th>Name</th></tr>
+        <tr><td>99%</td><td>3.65 days</td><td>Two nines</td></tr>
+        <tr><td>99.9%</td><td>8.76 hours</td><td>Three nines</td></tr>
+        <tr><td>99.99%</td><td>52.6 minutes</td><td>Four nines</td></tr>
+        <tr><td>99.999%</td><td>5.26 minutes</td><td>Five nines</td></tr>
+      </table>
+      <p style="margin-top:12px"><strong>MTTF</strong> (Mean Time to Failure) &amp; <strong>MTTR</strong> (Mean Time to Recovery) → Availability = MTTF / (MTTF + MTTR)</p>
+    </div>
+
+    <!-- Consistency -->
+    <div class="card card-orange">
+      <h3>Consistency Models</h3>
+      <ul>
+        <li><strong>Strong Consistency:</strong> Every read returns the most recent write. (e.g., RDBMS with synchronous replication)</li>
+        <li><strong>Eventual Consistency:</strong> Reads may lag behind writes but will converge. (e.g., DynamoDB, Cassandra)</li>
+        <li><strong>Causal Consistency:</strong> Operations that are causally related are seen in order.</li>
+        <li><strong>Read-your-writes:</strong> A client always sees its own writes.</li>
+      </ul>
+      <div class="diagram">
+Strong:   W(x=1) ──────► R(x) = 1  ✓ always
+Eventual: W(x=1) ──────► R(x) = 0  (stale for a while)
+                  ──────► R(x) = 1  ✓ eventually
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!--  SECTION 2 — BUILDING BLOCKS                   -->
+<!-- ═══════════════════════════════════════════════ -->
+<section id="building-blocks">
+  <h2 class="section-title"><span class="icon">🧱</span> Building Blocks</h2>
+  <p class="section-subtitle">Reusable components you'll combine in every design.</p>
+
+  <div class="grid-3">
+    <div class="card card-accent">
+      <h4>Load Balancer</h4>
+      <p>Distributes incoming traffic across servers.</p>
+      <ul>
+        <li><strong>L4:</strong> TCP/UDP level (HAProxy)</li>
+        <li><strong>L7:</strong> HTTP level (NGINX, ALB)</li>
+        <li>Algorithms: Round-robin, Least connections, IP Hash, Weighted</li>
+      </ul>
+    </div>
+    <div class="card card-green">
+      <h4>CDN (Content Delivery Network)</h4>
+      <p>Caches static assets at edge locations near users.</p>
+      <ul>
+        <li><strong>Push CDN:</strong> You upload content proactively</li>
+        <li><strong>Pull CDN:</strong> CDN fetches on first request then caches</li>
+        <li>Reduces latency from 200 ms → 20 ms for static files</li>
+      </ul>
+    </div>
+    <div class="card card-pink">
+      <h4>Reverse Proxy</h4>
+      <p>Sits in front of servers; handles SSL, compression, caching.</p>
+      <ul>
+        <li>Hides server topology from clients</li>
+        <li>Can do request routing &amp; rate limiting</li>
+        <li>Examples: NGINX, Envoy, Traefik</li>
+      </ul>
+    </div>
+    <div class="card card-orange">
+      <h4>Message Queue</h4>
+      <p>Decouples producers from consumers for async processing.</p>
+      <ul>
+        <li><strong>Queue:</strong> Point-to-point (SQS, RabbitMQ)</li>
+        <li><strong>Pub/Sub:</strong> Fan-out to many (Kafka, SNS)</li>
+        <li>Enables retry, back-pressure, ordering</li>
+      </ul>
+    </div>
+    <div class="card card-purple">
+      <h4>Cache</h4>
+      <p>In-memory store for fast reads. Reduces DB load 10-100x.</p>
+      <ul>
+        <li><strong>Write-through:</strong> Write to cache + DB simultaneously</li>
+        <li><strong>Write-behind:</strong> Write to cache, async to DB</li>
+        <li><strong>Cache-aside:</strong> App queries cache first, then DB on miss</li>
+        <li>Tools: Redis, Memcached</li>
+      </ul>
+    </div>
+    <div class="card card-accent">
+      <h4>Database</h4>
+      <p>Choose based on data model, consistency, and scale needs.</p>
+      <ul>
+        <li><strong>Relational (SQL):</strong> PostgreSQL, MySQL — ACID, joins</li>
+        <li><strong>Document:</strong> MongoDB, CouchDB — flexible schema</li>
+        <li><strong>Wide Column:</strong> Cassandra, HBase — massive writes</li>
+        <li><strong>Key-Value:</strong> Redis, DynamoDB — ultra-fast lookup</li>
+        <li><strong>Graph:</strong> Neo4j — relationships first</li>
+        <li><strong>Time Series:</strong> InfluxDB, TimescaleDB</li>
+      </ul>
+    </div>
+    <div class="card card-green">
+      <h4>API Gateway</h4>
+      <p>Single entry point for all microservices.</p>
+      <ul>
+        <li>Authentication &amp; authorization</li>
+        <li>Rate limiting &amp; throttling</li>
+        <li>Request routing &amp; transformation</li>
+        <li>Examples: Kong, AWS API Gateway, Zuul</li>
+      </ul>
+    </div>
+    <div class="card card-pink">
+      <h4>Service Discovery</h4>
+      <p>Automatically detects available service instances.</p>
+      <ul>
+        <li><strong>Client-side:</strong> Client queries registry (Eureka)</li>
+        <li><strong>Server-side:</strong> Load balancer queries registry</li>
+        <li>Tools: Consul, etcd, ZooKeeper</li>
+      </ul>
+    </div>
+    <div class="card card-orange">
+      <h4>Blob / Object Storage</h4>
+      <p>Stores large files (images, videos, backups).</p>
+      <ul>
+        <li>Scales to exabytes</li>
+        <li>Cheap compared to block storage</li>
+        <li>Examples: S3, GCS, Azure Blob</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!--  SECTION 3 — INTERVIEW FRAMEWORK                -->
+<!-- ═══════════════════════════════════════════════ -->
+<section id="framework">
+  <h2 class="section-title"><span class="icon">🗺️</span> System Design Interview Framework</h2>
+  <p class="section-subtitle">Follow this 4-step process for every interview question.</p>
+
+  <div class="step">
+    <div class="step-num">1</div>
+    <div class="step-content">
+      <h4>Clarify Requirements (5 min)</h4>
+      <ul>
+        <li>Ask about <strong>functional requirements</strong> — what the system should do</li>
+        <li>Ask about <strong>non-functional requirements</strong> — scale, latency, availability</li>
+        <li>Identify <strong>core features</strong> vs nice-to-haves</li>
+        <li>Define the <strong>scope</strong> — don't try to design everything</li>
+      </ul>
+      <div class="tip-box">💡 Example: "Should we focus on the write path or read path? What's the expected QPS? How many users?"</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">2</div>
+    <div class="step-content">
+      <h4>Estimate Scale (5 min)</h4>
+      <ul>
+        <li>Daily Active Users (DAU) → requests per second</li>
+        <li>Storage: data size × retention period</li>
+        <li>Bandwidth: request size × QPS</li>
+        <li>Memory: cache working set estimate</li>
+      </ul>
+      <div class="highlight">
+        <strong>Quick Math Cheat Sheet:</strong><br>
+        1 day = 86,400 sec ≈ 10<sup>5</sup> sec<br>
+        1 million req/day ≈ 12 req/sec<br>
+        1 billion req/day ≈ 12,000 req/sec<br>
+        1 char = 1 byte, 1 KB = 1,000 chars, 1 MB = 1,000 KB, 1 GB = 1,000 MB, 1 TB = 1,000 GB
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">3</div>
+    <div class="step-content">
+      <h4>High-Level Design (15 min)</h4>
+      <ul>
+        <li>Draw the main components: clients, API, services, databases</li>
+        <li>Show data flow with arrows</li>
+        <li>Identify the <strong>API contract</strong> (endpoints, params, responses)</li>
+        <li>Choose <strong>database schema</strong> for core entities</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">4</div>
+    <div class="step-content">
+      <h4>Deep Dive &amp; Trade-offs (15 min)</h4>
+      <ul>
+        <li>Scale bottlenecks: sharding, caching, replication</li>
+        <li>Failure handling: retries, circuit breakers, fallbacks</li>
+        <li>Security: auth, encryption, rate limiting</li>
+        <li>Monitoring: metrics, logging, alerting</li>
+        <li>Discuss <strong>trade-offs</strong> for every decision</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!--  SECTION 4 — TIPS & TRICKS                      -->
+<!-- ═══════════════════════════════════════════════ -->
+<section id="tips">
+  <h2 class="section-title"><span class="icon">🎯</span> Tips &amp; Tricks</h2>
+  <p class="section-subtitle">Maximize your system design interview score.</p>
+
+  <div class="grid-2">
+    <div class="card card-green">
+      <h3>✅ DO</h3>
+      <ul>
+        <li><strong>Drive the conversation</strong> — don't wait for the interviewer to guide you</li>
+        <li><strong>Think out loud</strong> — explain your reasoning for every choice</li>
+        <li><strong>Start simple</strong> — single server → scale as needed</li>
+        <li><strong>Use numbers</strong> — back of the envelope estimates show rigor</li>
+        <li><strong>Draw diagrams</strong> — visual communication is key</li>
+        <li><strong>Discuss trade-offs</strong> — no solution is perfect</li>
+        <li><strong>Mention alternatives</strong> — "We could also use X, but Y is better because…"</li>
+        <li><strong>Address failure modes</strong> — what happens when a component dies?</li>
+        <li><strong>Prioritize</strong> — focus on the most critical path first</li>
+        <li><strong>Use real technology names</strong> — shows practical knowledge</li>
+      </ul>
+    </div>
+    <div class="card card-pink">
+      <h3>❌ DON'T</h3>
+      <ul>
+        <li><strong>Don't jump to design</strong> without understanding requirements</li>
+        <li><strong>Don't over-engineer</strong> — YAGNI (You Ain't Gonna Need It)</li>
+        <li><strong>Don't use buzzwords</strong> without understanding them</li>
+        <li><strong>Don't forget about data</strong> — schema, partitioning, replication</li>
+        <li><strong>Don't design in silence</strong> — keep talking</li>
+        <li><strong>Don't ignore security</strong> — it's always relevant</li>
+        <li><strong>Don't aim for perfection</strong> — iterate and improve</li>
+        <li><strong>Don't skip monitoring</strong> — production systems need observability</li>
+        <li><strong>Don't use a single database</strong> for everything at scale</li>
+        <li><strong>Don't forget about edge cases</strong> — concurrent writes, network partitions</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card card-purple">
+    <h3>🏆 Pro-Level Tips</h3>
+    <div class="grid-2">
+      <div>
+        <h4>Communication</h4>
+        <ul>
+          <li>State your assumptions explicitly</li>
+          <li>Label every component in your diagram</li>
+          <li>Summarize after each phase: "So far we have…"</li>
+          <li>Ask the interviewer: "Should I go deeper here or move on?"</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Technical Depth</h4>
+        <ul>
+          <li>Know <strong>consistent hashing</strong> — used everywhere in distributed systems</li>
+          <li>Know <strong>Bloom filters</strong> — fast probabilistic membership tests</li>
+          <li>Know <strong>LSM trees vs B-trees</strong> — write-heavy vs read-heavy workloads</li>
+          <li>Know <strong>gossip protocol</strong> — decentralized failure detection</li>
+          <li>Know <strong>vector clocks</strong> — conflict resolution in distributed systems</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-accent">
+    <h3>⚡ Back-of-the-Envelope Estimation Patterns</h3>
+    <table>
+      <tr><th>Operation</th><th>Latency</th></tr>
+      <tr><td>L1 cache reference</td><td>0.5 ns</td></tr>
+      <tr><td>L2 cache reference</td><td>7 ns</td></tr>
+      <tr><td>Main memory reference</td><td>100 ns</td></tr>
+      <tr><td>SSD random read</td><td>150 μs</td></tr>
+      <tr><td>HDD sequential read (1 MB)</td><td>20 ms</td></tr>
+      <tr><td>Send packet CA → Netherlands → CA</td><td>150 ms</td></tr>
+      <tr><td>Read 1 MB from memory</td><td>250 μs</td></tr>
+      <tr><td>Read 1 MB from SSD</td><td>1 ms</td></tr>
+      <tr><td>Read 1 MB from network</td><td>10 ms</td></tr>
+      <tr><td>Read 1 MB from HDD</td><td>20 ms</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!--  SECTION 5 — TOP 30 QUESTIONS                   -->
+<!-- ═══════════════════════════════════════════════ -->
+<section id="questions">
+  <h2 class="section-title"><span class="icon">❓</span> Top 30 System Design Questions</h2>
+  <p class="section-subtitle">The most commonly asked questions in interviews, ranked by frequency.</p>
+
+  <div class="grid-3">
+    <div class="q-card"><div class="q-card-header"><span class="q-num">1</span> Design a URL Shortener</div><div class="q-card-body"><span class="tag tag-blue">Easy-Medium</span> <span class="tag tag-green">High Frequency</span><br>Key: Hashing, Base62 encoding, read-heavy, caching, analytics</div></div>
+    <div class="q-card"><div class="q-card-header"><span class="q-num">2</span> Design a Chat System</div><div class="q-card-body"><span class="tag tag-pink">Medium</span> <span class="tag tag-green">High Frequency</span><br>Key: WebSockets, presence, message ordering, delivery receipts</div></div>
+    <div class="q-card"><div class="q-card-header"><span class="q-num">3</span> Design a News Feed</div><div class="q-card-body"><span class="tag tag-pink">Medium</span> <span class="tag tag-green">High Frequency</span><br>Key: Fan-out, ranking, push vs pull model</div></div>
+    <div class="q-card"><div class="q-card-header"><span class="q-num">4</span> Design a Rate Limiter</div><div class="q-card-body"><span class="tag tag-blue">Easy-Medium</span> <span class="tag tag-green">High Frequency</span><br>Key: Token bucket, sliding window, distributed counters</div></div>
+    <div class="q-card"><div class="q-card-header"><span class="q-num">5</span> Design a Notification System</div><div class="q-card-body"><span class="tag tag-pink">Medium</span> <span class="tag tag-green">High Frequency</span><br>Key: Push/email/SMS, priority queues, deduplication</div></div>
+    <div class="q-card"><div class="q-card-header"><span class="q-num">6</span> Design a Search Engine</div><div class="q-card-body"><span class="tag tag-orange">Hard</span> <span class="tag tag-green">High Frequency</span><br>Key: Inverted index, ranking (TF-IDF), crawling, sharding</div></div>
+    <div class="q-card"><div class="q-card-header"><span class="q-num">7</span> Design Cloud Storage (Dropbox)</div><div class="q-card-body"><span class="tag tag-orange">Hard</span> <span class="tag tag-purple">Medium Freq</span><br>Key: Chunking, dedup, sync conflicts, metadata DB</div></div>
+    <div class="q-card"><div class="q-card-header"><span class="q-num">8</span> Design Video Streaming (YouTube)</div><div class="q-card-body"><span class="tag tag-orange">Hard</span> <span class="tag tag-green">High Frequency</span><br>Key: Transcoding, CDN, adaptive bitrate, DAG pipeline</div></div>
+    <div class="q-card"><div class="q-card-header"><span class="q-num">9</span> Design E-Commerce (Amazon)</div><div class="q-card-body"><span class="tag tag-orange">Hard</span> <span class="tag tag-green">High Frequency</span><br>Key: Catalog, cart, orders, payments, inventory, search</div></div>
+    <div class="q-card"><div class="q-card-header"><span class="q-num">10</span> Design Ride Sharing (Uber)</div><div class="q-card-body"><span class="tag tag-orange">Hard</span> <span class="tag tag-purple">Medium Freq</span><br>Key: Geospatial index, matching, ETA, surge pricing</div></div>
+    <div class="q-card"><div class="q-card-header"><span class="q-num">11</span> Design Twitter / X</div><div class="q-card-body"><span class="tag tag-pink">Medium</span> <span class="tag tag-green">High Frequency</span><br>Key: Timeline, fan-out, trending, search, celebrity problem</div></div>
+    <div class="q-card"><div class="q-card-header"><span class="q-num">12</span> Design a Distributed Cache</div><div class="q-card-body"><span class="tag tag-pink">Medium</span> <span class="tag tag-green">High Frequency</span><br>Key: Consistent hashing, eviction policies, replication</div></div>
+    <div class="q-card"><div class="q-card-header"><span class="q-num">13</span> Design a Key-Value Store</div><div class="q-card-body"><span class="tag tag-orange">Hard</span> <span class="tag tag-purple">Medium Freq</span><br>Key: Partitioning, replication, conflict resolution, Dynamo paper</div></div>
+    <div class="q-card"><div class="q-card-header"><span class="q-num">14</span> Design an Autocomplete System</div><div class="q-card-body"><span class="tag tag-pink">Medium</span> <span class="tag tag-purple">Medium Freq</span><br>Key: Trie, prefix search, ranking, caching frequent queries</div></div>
+    <div class="q-card"><div class="q-card-header"><span class="q-num">15</span> Design a Web Crawler</div><div class="q-card-body"><span class="tag tag-pink">Medium</span> <span class="tag tag-purple">Medium Freq</span><br>Key: BFS, politeness, dedup (Bloom filter), URL frontier</div></div>
+    <div class="q-card"><div class="q-card-header"><span class="q-num">16</span> Design Instagram</div><div class="q-card-body"><span class="tag tag-pink">Medium</span> <span class="tag tag-green">High Frequency</span><br>Key: Photo storage, feed generation, CDN, activity tracking</div></div>
+    <div class="q-card"><div class="q-card-header"><span class="q-num">17</span> Design a Ticket Booking System</div><div class="q-card-body"><span class="tag tag-orange">Hard</span> <span class="tag tag-purple">Medium Freq</span><br>Key: Seat locking, distributed transactions, concurrency</div></div>
+    <div class="q-card"><div class="q-card-header"><span class="q-num">18</span> Design a Payment System</div><div class="q-card-body"><span class="tag tag-orange">Hard</span> <span class="tag tag-pink">Critical</span><br>Key: Idempotency, double-entry ledger, reconciliation, PCI</div></div>
+    <div class="q-card"><div class="q-card-header"><span class="q-num">19</span> Design a Metrics/Monitoring System</div><div class="q-card-body"><span class="tag tag-pink">Medium</span> <span class="tag tag-purple">Medium Freq</span><br>Key: Time-series DB, aggregation, dashboards, alerting</div></div>
+    <div class="q-card"><div class="q-card-header"><span class="q-num">20</span> Design a Unique ID Generator</div><div class="q-card-body"><span class="tag tag-blue">Easy-Medium</span> <span class="tag tag-purple">Medium Freq</span><br>Key: Snowflake, UUID, database sequences, clock sync</div></div>
+    <div class="q-card"><div class="q-card-header"><span class="q-num">21</span> Design a Content Delivery Network</div><div class="q-card-body"><span class="tag tag-pink">Medium</span> <span class="tag tag-purple">Medium Freq</span><br>Key: Edge caching, invalidation, DNS routing, PoPs</div></div>
+    <div class="q-card"><div class="q-card-header"><span class="q-num">22</span> Design Google Maps</div><div class="q-card-body"><span class="tag tag-orange">Hard</span> <span class="tag tag-purple">Medium Freq</span><br>Key: Graph algorithms (Dijkstra/A*), tile rendering, geohashing</div></div>
+    <div class="q-card"><div class="q-card-header"><span class="q-num">23</span> Design a Location-Based Service</div><div class="q-card-body"><span class="tag tag-pink">Medium</span> <span class="tag tag-purple">Medium Freq</span><br>Key: Geohashing, QuadTree, proximity search</div></div>
+    <div class="q-card"><div class="q-card-header"><span class="q-num">24</span> Design a Distributed Task Scheduler</div><div class="q-card-body"><span class="tag tag-orange">Hard</span> <span class="tag tag-purple">Medium Freq</span><br>Key: Priority queues, consistency, idempotent execution</div></div>
+    <div class="q-card"><div class="q-card-header"><span class="q-num">25</span> Design a Logging System</div><div class="q-card-body"><span class="tag tag-pink">Medium</span> <span class="tag tag-purple">Medium Freq</span><br>Key: Kafka pipeline, Elasticsearch, retention, sampling</div></div>
+    <div class="q-card"><div class="q-card-header"><span class="q-num">26</span> Design Online Multiplayer Gaming</div><div class="q-card-body"><span class="tag tag-orange">Hard</span> <span class="tag tag-purple">Lower Freq</span><br>Key: Game state sync, UDP, matchmaking, lag compensation</div></div>
+    <div class="q-card"><div class="q-card-header"><span class="q-num">27</span> Design a Stock Exchange</div><div class="q-card-body"><span class="tag tag-orange">Hard</span> <span class="tag tag-purple">Lower Freq</span><br>Key: Order matching engine, FIFO queues, ultra-low latency</div></div>
+    <div class="q-card"><div class="q-card-header"><span class="q-num">28</span> Design an Email System</div><div class="q-card-body"><span class="tag tag-pink">Medium</span> <span class="tag tag-purple">Medium Freq</span><br>Key: SMTP pipeline, storage, spam filtering, search</div></div>
+    <div class="q-card"><div class="q-card-header"><span class="q-num">29</span> Design a Food Delivery App</div><div class="q-card-body"><span class="tag tag-pink">Medium</span> <span class="tag tag-purple">Medium Freq</span><br>Key: Matching, ETA, real-time tracking, order state machine</div></div>
+    <div class="q-card"><div class="q-card-header"><span class="q-num">30</span> Design a Collaborative Editor (Google Docs)</div><div class="q-card-body"><span class="tag tag-orange">Hard</span> <span class="tag tag-purple">Medium Freq</span><br>Key: OT/CRDT, cursor sync, conflict resolution, versioning</div></div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!--  EXAMPLE 1 — URL SHORTENER                      -->
+<!-- ═══════════════════════════════════════════════ -->
+<section id="ex-url">
+  <h2 class="section-title"><span class="icon">🔗</span> Example: URL Shortener (like bit.ly)</h2>
+  <p class="section-subtitle">A classic easy-medium question. Great for demonstrating core concepts.</p>
+
+  <div class="card card-accent">
+    <h3>Requirements</h3>
+    <div class="grid-2">
+      <div>
+        <h4>Functional</h4>
+        <ul>
+          <li>Given a long URL → return a short URL</li>
+          <li>Given a short URL → redirect to the original URL</li>
+          <li>Optional: custom aliases, expiration, analytics</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Non-Functional</h4>
+        <ul>
+          <li>100M URLs created/day → ~1,200 writes/sec</li>
+          <li>Read:Write ratio ≈ 100:1 → 120K reads/sec</li>
+          <li>Low latency redirect (&lt; 50 ms)</li>
+          <li>High availability (99.99%)</li>
+          <li>Storage: 100M × 365 × 5 years × 500 bytes ≈ 90 TB</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-green">
+    <h3>High-Level Architecture</h3>
+    <div class="diagram">
+┌─────────┐     ┌──────────────┐     ┌───────────────┐     ┌─────────┐
+│  Client  │────►│  <span class="hl">API Gateway</span>  │────►│  <span class="hl">URL Service</span>   │────►│  <span class="hl2">DB</span>      │
+│ (Browser)│◄────│  (Rate Limit)│◄────│  (Shortening) │◄────│(NoSQL)  │
+└─────────┘     └──────────────┘     └───────┬───────┘     └─────────┘
+                                              │
+                                      ┌───────▼───────┐
+                                      │   <span class="hl3">Redis Cache</span>  │
+                                      │  (Hot URLs)   │
+                                      └───────────────┘
+    </div>
+    <h4>API Design</h4>
+    <table>
+      <tr><th>Endpoint</th><th>Method</th><th>Description</th></tr>
+      <tr><td><code>POST /api/v1/shorten</code></td><td>POST</td><td>Create short URL. Body: {longUrl, customAlias?, expiry?}</td></tr>
+      <tr><td><code>GET /{shortCode}</code></td><td>GET</td><td>302 redirect to original URL</td></tr>
+      <tr><td><code>GET /api/v1/stats/{shortCode}</code></td><td>GET</td><td>Click analytics</td></tr>
+    </table>
+  </div>
+
+  <div class="card card-pink">
+    <h3>Key Design Decisions</h3>
+    <h4>Short Code Generation</h4>
+    <div class="grid-2">
+      <div>
+        <strong>Option A: Hash + Truncate</strong>
+        <ul>
+          <li>MD5/SHA256 the long URL, take first 7 chars</li>
+          <li>Collision: check DB, append counter on conflict</li>
+          <li>Pro: Same URL always gets same short code</li>
+        </ul>
+      </div>
+      <div>
+        <strong>Option B: Counter-based (Recommended)</strong>
+        <ul>
+          <li>Global auto-increment ID → Base62 encode</li>
+          <li>Use a distributed ID generator (Snowflake/ZooKeeper ranges)</li>
+          <li>Pro: Zero collisions, predictable length</li>
+        </ul>
+      </div>
+    </div>
+    <div class="tip-box">💡 Base62 (a-z, A-Z, 0-9) with 7 characters → 62<sup>7</sup> = 3.5 trillion unique URLs. Enough for 100+ years.</div>
+
+    <h4>Database Schema</h4>
+    <div class="diagram">
+urls table:
+┌───────────┬──────────┬──────────────────────────────────┬─────────────┬────────────┐
+│ short_code│ user_id  │ original_url                     │ created_at  │ expires_at │
+├───────────┼──────────┼──────────────────────────────────┼─────────────┼────────────┤
+│ aB3kX9p   │ user_123 │ https://example.com/very/long... │ 2026-01-15  │ 2027-01-15 │
+└───────────┴──────────┴──────────────────────────────────┴─────────────┴────────────┘
+    </div>
+
+    <h4>Caching Strategy</h4>
+    <ul>
+      <li><strong>Cache-aside:</strong> Check Redis first → DB on miss → populate cache</li>
+      <li>Cache the top 20% hottest URLs (80-20 rule)</li>
+      <li>TTL: 24 hours; LRU eviction</li>
+      <li>Cache hit ratio target: &gt; 80%</li>
+    </ul>
+  </div>
+
+  <div class="card card-orange">
+    <h3>Scaling Deep Dive</h3>
+    <ul>
+      <li><strong>Database Sharding:</strong> Shard by first char of short_code (range-based) or hash-based sharding</li>
+      <li><strong>Read Replicas:</strong> Since read-heavy (100:1), use many read replicas</li>
+      <li><strong>Rate Limiting:</strong> Per-user limits to prevent abuse</li>
+      <li><strong>301 vs 302 Redirect:</strong> 302 (temporary) lets you track analytics; 301 (permanent) is cached by browsers</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!--  EXAMPLE 2 — CHAT SYSTEM                        -->
+<!-- ═══════════════════════════════════════════════ -->
+<section id="ex-chat">
+  <h2 class="section-title"><span class="icon">💬</span> Example: Chat System (like WhatsApp / Slack)</h2>
+  <p class="section-subtitle">Real-time messaging with delivery guarantees and presence tracking.</p>
+
+  <div class="card card-accent">
+    <h3>Requirements</h3>
+    <div class="grid-2">
+      <div>
+        <h4>Functional</h4>
+        <ul>
+          <li>1:1 messaging and group chats (up to 500 members)</li>
+          <li>Online/offline presence indicators</li>
+          <li>Message delivery receipts (sent, delivered, read)</li>
+          <li>Message history &amp; search</li>
+          <li>Media sharing (images, files)</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Non-Functional</h4>
+        <ul>
+          <li>500M DAU, 40 messages/user/day → 20B messages/day</li>
+          <li>Real-time delivery: &lt; 500 ms latency</li>
+          <li>Message ordering guaranteed per conversation</li>
+          <li>99.99% availability</li>
+          <li>Storage: 20B × 100 bytes × 365 days ≈ 730 TB/year</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-green">
+    <h3>Architecture</h3>
+    <div class="diagram">
+┌──────────┐  WebSocket  ┌────────────────┐    ┌───────────────┐
+│  Client  │◄═══════════►│  <span class="hl">Chat Gateway</span>   │───►│  <span class="hl">Message Svc</span>   │
+│  (App)   │             │  (WS Manager)  │    │  (Route+Store)│
+└──────────┘             └───────┬────────┘    └───────┬───────┘
+                                 │                     │
+                    ┌────────────▼────────┐   ┌───────▼───────┐
+                    │  <span class="hl2">Presence Service</span>   │   │  <span class="hl2">Message Queue</span> │
+                    │  (Redis Pub/Sub)    │   │  (Kafka)      │
+                    └─────────────────────┘   └───────┬───────┘
+                                                      │
+                                              ┌───────▼───────┐
+                                              │  <span class="hl3">Message DB</span>    │
+                                              │  (Cassandra)  │
+                                              └───────────────┘
+    </div>
+  </div>
+
+  <div class="card card-pink">
+    <h3>Key Design Decisions</h3>
+    <h4>Connection Protocol: WebSocket</h4>
+    <ul>
+      <li>Full-duplex persistent connection vs HTTP polling</li>
+      <li>Each chat server holds ~100K concurrent WebSocket connections</li>
+      <li>Connection mapping stored in Redis: userId → serverId</li>
+    </ul>
+
+    <h4>Message Flow</h4>
+    <div class="flow">
+      <div class="flow-box primary">User A sends msg</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box">Chat Gateway</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box green">Message Service</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box orange">Store in Cassandra</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box pink">Find User B's server</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box primary">Push to User B via WS</div>
+    </div>
+
+    <h4>Offline Users</h4>
+    <ul>
+      <li>Messages stored in a per-user <strong>inbox queue</strong></li>
+      <li>On reconnect, client syncs from last seen message ID</li>
+      <li>Push notification sent via APNs / FCM</li>
+    </ul>
+
+    <h4>Group Chat</h4>
+    <ul>
+      <li>Small groups (&lt; 500): fan-out on write — copy message to each member's inbox</li>
+      <li>Large channels: fan-out on read — members pull from shared channel feed</li>
+    </ul>
+
+    <h4>Database Choice: Cassandra</h4>
+    <ul>
+      <li>Partition key: conversation_id</li>
+      <li>Clustering key: message_timestamp (sorted by time)</li>
+      <li>Excellent write throughput for append-only workload</li>
+      <li>Sequential reads for chat history (time-ordered)</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!--  EXAMPLE 3 — NEWS FEED                          -->
+<!-- ═══════════════════════════════════════════════ -->
+<section id="ex-newsfeed">
+  <h2 class="section-title"><span class="icon">📰</span> Example: News Feed (Facebook / Instagram)</h2>
+  <p class="section-subtitle">The fan-out problem — generating personalized feeds at scale.</p>
+
+  <div class="card card-accent">
+    <h3>Architecture</h3>
+    <div class="diagram">
+<span class="hl">POST CREATION PATH:</span>
+┌──────┐    ┌────────────┐    ┌───────────┐    ┌──────────────┐
+│ User │───►│ Post Svc   │───►│ <span class="hl">Fan-out</span>    │───►│ Feed Cache   │
+│      │    │ (write DB) │    │ <span class="hl">Service</span>   │    │ (per-user)   │
+└──────┘    └────────────┘    └───────────┘    └──────────────┘
+                                   │
+                              ┌────▼────┐
+                              │ Friends │
+                              │ Graph   │
+                              └─────────┘
+
+<span class="hl2">FEED READ PATH:</span>
+┌──────┐    ┌────────────┐    ┌───────────┐    ┌──────────────┐
+│ User │◄───│ Feed Svc   │◄───│ <span class="hl2">Ranking</span>    │◄───│ Feed Cache   │
+│      │    │ (read)     │    │ <span class="hl2">Engine</span>    │    │ (per-user)   │
+└──────┘    └────────────┘    └───────────┘    └──────────────┘
+    </div>
+  </div>
+
+  <div class="card card-green">
+    <h3>Fan-out Strategies</h3>
+    <div class="vs">
+      <div class="card card-accent" style="margin:0">
+        <h4>Fan-out on Write (Push)</h4>
+        <ul>
+          <li>Pre-compute feed at write time</li>
+          <li>When User A posts, push to all followers' caches</li>
+          <li>✅ Fast reads — feed is pre-built</li>
+          <li>❌ Slow writes for celebrities (millions of followers)</li>
+          <li>❌ Wasted work if followers never check feed</li>
+        </ul>
+      </div>
+      <div class="vs-divider">VS</div>
+      <div class="card card-pink" style="margin:0">
+        <h4>Fan-out on Read (Pull)</h4>
+        <ul>
+          <li>Compute feed at read time</li>
+          <li>When User B opens feed, query all followed users' posts</li>
+          <li>✅ No wasted writes</li>
+          <li>❌ Slow reads — fan-in from many sources</li>
+          <li>❌ Not suitable for real-time feeds</li>
+        </ul>
+      </div>
+    </div>
+    <div class="tip-box">💡 <strong>Hybrid approach (Instagram/Facebook):</strong> Fan-out on write for normal users; fan-out on read for celebrities (&gt; 1M followers). This is the optimal solution.</div>
+  </div>
+
+  <div class="card card-purple">
+    <h3>Feed Ranking</h3>
+    <ul>
+      <li><strong>Affinity Score:</strong> How close are you to the poster? (interactions, comments, likes)</li>
+      <li><strong>Content Type Weight:</strong> Photo &gt; Link &gt; Status (varies by user behavior)</li>
+      <li><strong>Recency Decay:</strong> Newer posts score higher; exponential decay</li>
+      <li><strong>Engagement Signals:</strong> Posts with many likes/comments get boosted</li>
+      <li><strong>ML Model:</strong> In production, a trained model predicts P(engagement) for each candidate post</li>
+    </ul>
+    <p style="margin-top:12px"><strong>Final Score</strong> = Affinity × TypeWeight × Recency × Engagement</p>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!--  EXAMPLE 4 — RATE LIMITER                       -->
+<!-- ═══════════════════════════════════════════════ -->
+<section id="ex-ratelimiter">
+  <h2 class="section-title"><span class="icon">🚦</span> Example: Rate Limiter</h2>
+  <p class="section-subtitle">Protect services from abuse and overload.</p>
+
+  <div class="card card-accent">
+    <h3>Architecture</h3>
+    <div class="diagram">
+┌──────────┐    ┌───────────────────┐    ┌─────────────┐    ┌──────────┐
+│  Client   │───►│  <span class="hl">Rate Limiter</span>      │───►│  <span class="hl2">API Server</span>  │───►│  Backend  │
+│           │◄───│  (Middleware/GW)  │    │             │    │          │
+└──────────┘    └────────┬──────────┘    └─────────────┘    └──────────┘
+                         │
+                 ┌───────▼───────┐
+                 │  <span class="hl3">Redis</span>         │
+                 │  (Counters)   │
+                 └───────────────┘
+    </div>
+  </div>
+
+  <div class="card card-green">
+    <h3>Algorithms Comparison</h3>
+    <table>
+      <tr><th>Algorithm</th><th>How It Works</th><th>Pros</th><th>Cons</th></tr>
+      <tr>
+        <td><strong>Token Bucket</strong></td>
+        <td>Tokens added at fixed rate. Each request costs 1 token.</td>
+        <td>Allows bursts; simple; memory efficient</td>
+        <td>Two params to tune (rate + bucket size)</td>
+      </tr>
+      <tr>
+        <td><strong>Leaky Bucket</strong></td>
+        <td>Requests queue up; processed at fixed rate.</td>
+        <td>Smooth output rate</td>
+        <td>Bursts fill queue → old requests dropped</td>
+      </tr>
+      <tr>
+        <td><strong>Fixed Window</strong></td>
+        <td>Counter per time window. Reset at boundary.</td>
+        <td>Simple; low memory</td>
+        <td>Burst at window edges (2x allowed rate)</td>
+      </tr>
+      <tr>
+        <td><strong>Sliding Window Log</strong></td>
+        <td>Store timestamp of each request. Count in window.</td>
+        <td>Accurate</td>
+        <td>High memory (stores all timestamps)</td>
+      </tr>
+      <tr>
+        <td><strong>Sliding Window Counter</strong></td>
+        <td>Weighted sum of current + previous window counters.</td>
+        <td>Accurate &amp; memory efficient</td>
+        <td>Slightly complex implementation</td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="card card-pink">
+    <h3>Token Bucket — Visual</h3>
+    <div class="diagram">
+Bucket Capacity: 4 tokens     Refill Rate: 1 token/sec
+
+Time 0s:  [🪙🪙🪙🪙]  ← Full bucket
+Time 0s:  Request → consume token → [🪙🪙🪙⬜]  ✅ 200 OK
+Time 0s:  Request → consume token → [🪙🪙⬜⬜]  ✅ 200 OK
+Time 0s:  Request → consume token → [🪙⬜⬜⬜]  ✅ 200 OK
+Time 0s:  Request → consume token → [⬜⬜⬜⬜]  ✅ 200 OK
+Time 0s:  Request → no tokens     → [⬜⬜⬜⬜]  ❌ 429 Too Many Requests
+Time 1s:  Refill 1 token          → [🪙⬜⬜⬜]
+Time 1s:  Request → consume token → [⬜⬜⬜⬜]  ✅ 200 OK
+    </div>
+  </div>
+
+  <div class="card card-orange">
+    <h3>Distributed Rate Limiting</h3>
+    <ul>
+      <li><strong>Centralized (Redis):</strong> All instances check a shared Redis counter. Atomic with INCR + EXPIRE.</li>
+      <li><strong>Race condition fix:</strong> Use Lua scripts for atomic check-and-increment</li>
+      <li><strong>Sticky sessions:</strong> Route same user to same limiter (less accurate but no shared state)</li>
+      <li><strong>Response headers:</strong> Include <code>X-RateLimit-Remaining</code>, <code>X-RateLimit-Limit</code>, <code>Retry-After</code></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!--  EXAMPLE 5 — NOTIFICATION SYSTEM                -->
+<!-- ═══════════════════════════════════════════════ -->
+<section id="ex-notif">
+  <h2 class="section-title"><span class="icon">🔔</span> Example: Notification System</h2>
+  <p class="section-subtitle">Multi-channel delivery: push, SMS, email — at massive scale.</p>
+
+  <div class="card card-accent">
+    <h3>Architecture</h3>
+    <div class="diagram">
+┌───────────────┐    ┌──────────────┐    ┌──────────────┐
+│  <span class="hl">Event Source</span>  │───►│  <span class="hl">Notification</span> │───►│  <span class="hl2">Message</span>      │
+│  (Services)   │    │  <span class="hl">Service</span>      │    │  <span class="hl2">Queues</span>       │
+└───────────────┘    └──────┬───────┘    └──────┬───────┘
+                            │                   │
+                    ┌───────▼───────┐   ┌───────▼───────────────────────┐
+                    │  Template     │   │  Workers (per channel):       │
+                    │  Service      │   │  ┌─────┐ ┌─────┐ ┌────────┐  │
+                    └───────────────┘   │  │<span class="hl3">Push</span> │ │<span class="hl3">SMS</span>  │ │<span class="hl3">Email</span>   │  │
+                                        │  │ APNs│ │Twilio│ │SendGrid│  │
+                                        │  └─────┘ └─────┘ └────────┘  │
+                                        └──────────────────────────────┘
+    </div>
+  </div>
+
+  <div class="card card-green">
+    <h3>Key Components</h3>
+    <div class="grid-2">
+      <div>
+        <h4>Deduplication</h4>
+        <ul>
+          <li>Use event_id as idempotency key</li>
+          <li>Check Redis set before processing</li>
+          <li>Prevents sending same notification twice</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Priority Queues</h4>
+        <ul>
+          <li><strong>High:</strong> OTP codes, security alerts</li>
+          <li><strong>Medium:</strong> Social interactions</li>
+          <li><strong>Low:</strong> Marketing, newsletters</li>
+          <li>Separate queues per priority level</li>
+        </ul>
+      </div>
+      <div>
+        <h4>User Preferences</h4>
+        <ul>
+          <li>Channel opt-in/out per notification type</li>
+          <li>Quiet hours / Do Not Disturb</li>
+          <li>Frequency capping (max 5 notifications/hour)</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Delivery Tracking</h4>
+        <ul>
+          <li>Track: created → queued → sent → delivered → opened</li>
+          <li>Retry with exponential backoff on failure</li>
+          <li>Dead letter queue for permanent failures</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!--  EXAMPLE 6 — SEARCH ENGINE                      -->
+<!-- ═══════════════════════════════════════════════ -->
+<section id="ex-search">
+  <h2 class="section-title"><span class="icon">🔍</span> Example: Search Engine (like Google)</h2>
+  <p class="section-subtitle">Web-scale search: crawl, index, rank, serve.</p>
+
+  <div class="card card-accent">
+    <h3>High-Level Pipeline</h3>
+    <div class="flow">
+      <div class="flow-box primary">Web Crawler</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box">Parser &amp; Cleaner</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box green">Indexer</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box orange">Inverted Index</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box pink">Ranker (PageRank + ML)</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box primary">Query Service</div>
+    </div>
+  </div>
+
+  <div class="card card-green">
+    <h3>Inverted Index — The Core Data Structure</h3>
+    <div class="diagram">
+Forward Index (Document → Words):
+  Doc1: "the cat sat on the mat"
+  Doc2: "the dog sat on the log"
+
+<span class="hl">Inverted Index (Word → Documents):</span>
+  "the" → [Doc1(pos:0,4), Doc2(pos:0,4)]
+  "cat" → [Doc1(pos:1)]
+  "sat" → [Doc1(pos:2), Doc2(pos:2)]
+  "dog" → [Doc2(pos:1)]
+  "mat" → [Doc1(pos:5)]
+  "log" → [Doc2(pos:5)]
+
+Query: "cat sat" → Intersect {Doc1} ∩ {Doc1, Doc2} = {Doc1}
+    </div>
+  </div>
+
+  <div class="card card-pink">
+    <h3>Ranking: PageRank + TF-IDF</h3>
+    <div class="grid-2">
+      <div>
+        <h4>TF-IDF (Term Frequency × Inverse Document Frequency)</h4>
+        <ul>
+          <li><strong>TF:</strong> How often does the term appear in this doc?</li>
+          <li><strong>IDF:</strong> How rare is this term across all docs?</li>
+          <li>Rare words that appear often in a doc → high score</li>
+          <li>Common words like "the" → low score (high DF)</li>
+        </ul>
+      </div>
+      <div>
+        <h4>PageRank</h4>
+        <ul>
+          <li>Pages are ranked by quality of incoming links</li>
+          <li>A link from a high-PageRank page is worth more</li>
+          <li>Iterative algorithm: converges after ~50 iterations</li>
+          <li>Damping factor d = 0.85</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-orange">
+    <h3>Scaling: Sharding the Index</h3>
+    <ul>
+      <li><strong>Document-based sharding:</strong> Each shard holds a subset of documents. Query goes to ALL shards, results merged.</li>
+      <li><strong>Term-based sharding:</strong> Each shard holds a subset of terms. Query goes to specific shards. Uneven distribution problem ("the" shard is huge).</li>
+      <li>In practice: <strong>document-based sharding</strong> is preferred for balanced load.</li>
+      <li>Each shard has replicas for availability and read throughput.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!--  EXAMPLE 7 — CLOUD STORAGE                      -->
+<!-- ═══════════════════════════════════════════════ -->
+<section id="ex-storage">
+  <h2 class="section-title"><span class="icon">☁️</span> Example: Cloud Storage (like Dropbox / Google Drive)</h2>
+  <p class="section-subtitle">File sync, chunking, deduplication, and conflict resolution.</p>
+
+  <div class="card card-accent">
+    <h3>Architecture</h3>
+    <div class="diagram">
+┌──────────┐    ┌──────────────┐    ┌──────────────┐    ┌──────────────┐
+│  Desktop  │───►│  <span class="hl">API Server</span>   │───►│  <span class="hl">Metadata DB</span> │    │  <span class="hl2">Blob Store</span>  │
+│  Client   │    │              │    │  (PostgreSQL)│    │  (S3)        │
+└────┬──────┘    └──────┬───────┘    └──────────────┘    └──────┬───────┘
+     │                  │                                       │
+     │           ┌──────▼───────┐                              │
+     │           │  <span class="hl3">Sync Service</span> │──────── Upload Chunks ────────►│
+     │           │  (WebSocket) │                              │
+     │           └──────────────┘
+     │
+   Local Watcher (inotify / FSEvents)
+   Detects file changes → computes diff → uploads changed chunks
+    </div>
+  </div>
+
+  <div class="card card-green">
+    <h3>Chunking &amp; Deduplication</h3>
+    <ul>
+      <li>Files split into <strong>4 MB chunks</strong> (content-defined chunking with Rabin fingerprint)</li>
+      <li>Each chunk identified by its <strong>SHA-256 hash</strong></li>
+      <li>Only upload chunks that don't already exist (dedup saves ~60% storage)</li>
+      <li>On file edit, only changed chunks are re-uploaded (delta sync)</li>
+    </ul>
+    <div class="diagram">
+Original file (16 MB):
+┌──────┬──────┬──────┬──────┐
+│ C1   │ C2   │ C3   │ C4   │  (4 chunks, 4 MB each)
+│ abc1 │ def2 │ ghi3 │ jkl4 │  (SHA-256 hashes)
+└──────┴──────┴──────┴──────┘
+
+Edited file (C2 changed):
+┌──────┬──────┬──────┬──────┐
+│ C1   │ <span class="hl">C2'</span>  │ C3   │ C4   │
+│ abc1 │ <span class="hl">xyz5</span> │ ghi3 │ jkl4 │  ← Only upload C2' (4 MB instead of 16 MB)
+└──────┴──────┴──────┴──────┘
+    </div>
+  </div>
+
+  <div class="card card-pink">
+    <h3>Conflict Resolution</h3>
+    <ul>
+      <li><strong>Last-writer-wins:</strong> Simple but can lose data</li>
+      <li><strong>Version vectors:</strong> Detect conflicts, present both versions to user</li>
+      <li>Dropbox approach: create "conflicted copy" file — user resolves manually</li>
+      <li>Google Docs approach: real-time OT/CRDT (different design category)</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!--  EXAMPLE 8 — VIDEO STREAMING                    -->
+<!-- ═══════════════════════════════════════════════ -->
+<section id="ex-video">
+  <h2 class="section-title"><span class="icon">🎬</span> Example: Video Streaming (like YouTube / Netflix)</h2>
+  <p class="section-subtitle">Upload, transcode, store, and stream video at global scale.</p>
+
+  <div class="card card-accent">
+    <h3>Upload &amp; Processing Pipeline</h3>
+    <div class="diagram">
+                    ┌──────────────────────────────────────────────────┐
+                    │            <span class="hl">Video Processing Pipeline (DAG)</span>         │
+┌──────┐  Upload   │  ┌─────────┐  ┌───────────┐  ┌───────────────┐  │   ┌─────────┐
+│ User │──────────►│  │ Video   │─►│ Transcode │─►│ Thumbnail Gen │  │──►│  <span class="hl2">CDN</span>    │
+│      │           │  │ Split   │  │ (H.264,   │  │               │  │   │ (Edge)  │
+└──────┘           │  │         │  │  VP9, AV1)│  └───────────────┘  │   └─────────┘
+                    │  └─────────┘  │           │  ┌───────────────┐  │
+                    │               │ 240p,360p │─►│ Watermark     │  │
+                    │               │ 480p,720p │  │               │  │
+                    │               │ 1080p,4K  │  └───────────────┘  │
+                    │               └───────────┘                     │
+                    └──────────────────────────────────────────────────┘
+    </div>
+  </div>
+
+  <div class="card card-green">
+    <h3>Adaptive Bitrate Streaming</h3>
+    <ul>
+      <li>Video encoded in <strong>multiple bitrates</strong>: 240p, 360p, 480p, 720p, 1080p, 4K</li>
+      <li>Client starts at medium quality, measures bandwidth</li>
+      <li>Dynamically switches quality based on network conditions</li>
+      <li>Protocol: <strong>HLS</strong> (Apple) or <strong>DASH</strong> (universal standard)</li>
+      <li>Video split into 2-10 second <strong>segments</strong>; quality can change per segment</li>
+    </ul>
+    <div class="diagram">
+Network Speed:   Fast ────── Slow ────── Fast ──────
+Video Quality:   1080p ──── 360p ──────── 720p ─────
+                    ↑           ↑            ↑
+              Detect fast   Bandwidth    Bandwidth
+              bandwidth     drops        recovers
+    </div>
+  </div>
+
+  <div class="card card-pink">
+    <h3>Key Components</h3>
+    <div class="grid-2">
+      <div>
+        <h4>Transcoding</h4>
+        <ul>
+          <li>Most compute-intensive part</li>
+          <li>DAG (Directed Acyclic Graph) of tasks</li>
+          <li>Parallel processing across workers</li>
+          <li>GPU-accelerated encoding</li>
+        </ul>
+      </div>
+      <div>
+        <h4>CDN Strategy</h4>
+        <ul>
+          <li>Popular videos: pushed to all PoPs</li>
+          <li>Long-tail videos: pulled on demand</li>
+          <li>Origin → Regional Edge → PoP Edge</li>
+          <li>Cache hit rate target: &gt; 95%</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!--  EXAMPLE 9 — E-COMMERCE                         -->
+<!-- ═══════════════════════════════════════════════ -->
+<section id="ex-ecommerce">
+  <h2 class="section-title"><span class="icon">🛒</span> Example: E-Commerce Platform (like Amazon)</h2>
+  <p class="section-subtitle">Products, orders, payments, inventory — the full stack.</p>
+
+  <div class="card card-accent">
+    <h3>Microservices Architecture</h3>
+    <div class="diagram">
+┌──────────┐    ┌──────────────┐
+│  Client   │───►│  <span class="hl">API Gateway</span>  │
+│  (Web/App)│◄───│  (Kong/Zuul) │
+└──────────┘    └──────┬───────┘
+                       │
+       ┌───────────────┼───────────────┬───────────────┐
+       ▼               ▼               ▼               ▼
+┌────────────┐  ┌────────────┐  ┌────────────┐  ┌────────────┐
+│ <span class="hl">Product Svc</span> │  │ <span class="hl">Order Svc</span>   │  │ <span class="hl2">Payment Svc</span> │  │ <span class="hl3">Inventory</span>   │
+│ (Catalog)  │  │ (Orders)   │  │ (Stripe)   │  │ <span class="hl3">Svc</span>        │
+│ MongoDB    │  │ PostgreSQL │  │ PostgreSQL │  │ Redis+DB   │
+└────────────┘  └────────────┘  └────────────┘  └────────────┘
+       │               │               │               │
+       └───────────────┴───────────────┴───────────────┘
+                       │
+               ┌───────▼───────┐
+               │  <span class="hl">Event Bus</span>     │
+               │  (Kafka)      │
+               └───────────────┘
+    </div>
+  </div>
+
+  <div class="card card-green">
+    <h3>Key Challenges</h3>
+    <div class="grid-2">
+      <div>
+        <h4>Inventory Management</h4>
+        <ul>
+          <li><strong>Optimistic locking:</strong> Check version on update, retry on conflict</li>
+          <li><strong>Reserve on cart add</strong>, release after timeout (15 min)</li>
+          <li>Use Redis for real-time stock count (fast decrement)</li>
+          <li>Eventual consistency between Redis and database</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Order Flow (Saga Pattern)</h4>
+        <div class="flow" style="flex-direction:column;align-items:flex-start">
+          <div style="display:flex;gap:8px;align-items:center"><div class="flow-box primary">1. Create Order</div><div class="flow-arrow">→</div><div class="flow-box green">2. Reserve Inventory</div></div>
+          <div style="display:flex;gap:8px;align-items:center;margin-top:4px"><div class="flow-arrow" style="transform:rotate(90deg);margin-left:20px">↓</div></div>
+          <div style="display:flex;gap:8px;align-items:center"><div class="flow-box orange">3. Process Payment</div><div class="flow-arrow">→</div><div class="flow-box pink">4. Confirm Order</div></div>
+        </div>
+        <p style="margin-top:8px">If payment fails → compensating transaction: release inventory, cancel order</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-pink">
+    <h3>Product Search</h3>
+    <ul>
+      <li><strong>Elasticsearch</strong> for full-text search with faceted filtering</li>
+      <li>Index: product name, description, category, brand, attributes</li>
+      <li>Facets: price range, brand, rating, availability, color, size</li>
+      <li>Data sync: Kafka CDC (Change Data Capture) from product DB → Elasticsearch</li>
+      <li>Typeahead/autocomplete: Elasticsearch <code>completion</code> suggester</li>
+    </ul>
+  </div>
+
+  <div class="card card-orange">
+    <h3>Flash Sale / High Traffic Events</h3>
+    <ul>
+      <li><strong>Queue-based:</strong> Put users in a virtual queue; process first-come-first-served</li>
+      <li><strong>Pre-warm caches:</strong> Load product data into cache before event</li>
+      <li><strong>Rate limit:</strong> Cap requests per user</li>
+      <li><strong>Separate hot items:</strong> Dedicated service/shard for flash sale products</li>
+      <li><strong>Static page:</strong> Serve countdown page from CDN; switch to dynamic at start time</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!--  EXAMPLE 10 — RIDE SHARING                      -->
+<!-- ═══════════════════════════════════════════════ -->
+<section id="ex-rideshare">
+  <h2 class="section-title"><span class="icon">🚗</span> Example: Ride-Sharing Platform (like Uber / Lyft)</h2>
+  <p class="section-subtitle">Real-time matching, geospatial queries, and dynamic pricing.</p>
+
+  <div class="card card-accent">
+    <h3>Architecture</h3>
+    <div class="diagram">
+┌───────────┐         ┌──────────────┐         ┌──────────────────┐
+│  Rider    │────────►│  <span class="hl">API Gateway</span>  │────────►│  <span class="hl">Ride Service</span>      │
+│  App      │◄────────│              │◄────────│  (Orchestrator)  │
+└───────────┘         └──────────────┘         └────────┬─────────┘
+                                                        │
+         ┌──────────────┬───────────────┬───────────────┼─────────────┐
+         ▼              ▼               ▼               ▼             ▼
+  ┌────────────┐ ┌────────────┐ ┌────────────┐ ┌────────────┐ ┌───────────┐
+  │ <span class="hl2">Location</span>   │ │ <span class="hl2">Matching</span>   │ │ <span class="hl2">Pricing</span>    │ │ <span class="hl2">ETA</span>        │ │ <span class="hl2">Payment</span>   │
+  │ <span class="hl2">Service</span>   │ │ <span class="hl2">Service</span>   │ │ <span class="hl2">Service</span>    │ │ <span class="hl2">Service</span>    │ │ <span class="hl2">Service</span>   │
+  │ (Redis)   │ │           │ │ (Surge)    │ │ (Maps API) │ │ (Stripe)  │
+  └────────────┘ └────────────┘ └────────────┘ └────────────┘ └───────────┘
+    </div>
+  </div>
+
+  <div class="card card-green">
+    <h3>Geospatial Index</h3>
+    <ul>
+      <li><strong>Geohash:</strong> Encode lat/lng into a string. Nearby locations share a prefix. Store in Redis sorted sets.</li>
+      <li><strong>QuadTree:</strong> Recursively divide 2D space. Each leaf holds a few drivers. Fast nearest-neighbor queries.</li>
+      <li><strong>S2 Geometry (Google):</strong> Map Earth's surface to a 1D Hilbert curve. Used by Uber (H3 variant).</li>
+    </ul>
+    <div class="diagram">
+<span class="hl">Geohash Grid:</span>
+┌─────┬─────┬─────┐    Geohash "9q8y" = San Francisco area
+│ 9q8x│ <span class="hl">9q8y</span>│ 9q8z│    Find nearby drivers:
+├─────┼─────┼─────┤    → Query "9q8y" + 8 neighbors
+│ 9q8w│ 9q8t│ 9q8v│    → Get all drivers in those cells
+├─────┼─────┼─────┤    → Sort by distance, take closest K
+│ 9q8q│ 9q8r│ 9q8s│
+└─────┴─────┴─────┘
+    </div>
+  </div>
+
+  <div class="card card-pink">
+    <h3>Driver Matching Algorithm</h3>
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-content"><strong>Find nearby drivers</strong> — Query geospatial index within radius (e.g., 5 km)</div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-content"><strong>Filter</strong> — Available only, vehicle type matches, driver rating</div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-content"><strong>Rank</strong> — Score = f(distance, ETA, driver rating, acceptance rate)</div>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <div class="step-content"><strong>Dispatch</strong> — Send request to top driver. Timeout: 15 sec → next driver</div>
+    </div>
+  </div>
+
+  <div class="card card-orange">
+    <h3>Surge Pricing</h3>
+    <ul>
+      <li>Divide city into <strong>hexagonal cells</strong> (H3)</li>
+      <li>Compute supply/demand ratio per cell every 30 sec</li>
+      <li>Surge multiplier = demand / supply (capped at 5x)</li>
+      <li>Displayed to rider before they confirm</li>
+      <li>Encourages more drivers to enter high-demand areas</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!--  EXAMPLE 11 — TWITTER                           -->
+<!-- ═══════════════════════════════════════════════ -->
+<section id="ex-twitter">
+  <h2 class="section-title"><span class="icon">🐦</span> Example: Twitter / X</h2>
+  <p class="section-subtitle">Timeline generation, the celebrity problem, and trending topics.</p>
+
+  <div class="card card-accent">
+    <h3>Architecture</h3>
+    <div class="diagram">
+┌──────────┐    ┌──────────────┐    ┌──────────────┐    ┌──────────────┐
+│  Client   │───►│  <span class="hl">API Gateway</span>  │───►│  <span class="hl">Tweet Svc</span>    │───►│  <span class="hl2">Tweet DB</span>     │
+└──────────┘    └──────┬───────┘    └──────┬───────┘    │  (Sharded)   │
+                       │                   │            └──────────────┘
+                       │            ┌──────▼───────┐
+                       │            │  <span class="hl">Fan-out Svc</span>  │
+                       │            └──────┬───────┘
+                       │                   │
+                ┌──────▼───────┐    ┌──────▼───────┐    ┌──────────────┐
+                │  <span class="hl3">Timeline</span>    │◄───│  <span class="hl3">Timeline</span>    │    │  <span class="hl3">Search Svc</span>   │
+                │  <span class="hl3">Service</span>     │    │  <span class="hl3">Cache</span>       │    │  (Elastic)   │
+                └──────────────┘    │  (Redis)     │    └──────────────┘
+                                    └──────────────┘
+    </div>
+  </div>
+
+  <div class="card card-green">
+    <h3>The Celebrity Problem</h3>
+    <p>A user with 50M followers posts a tweet. Fan-out on write = 50M cache writes. That's too slow!</p>
+    <div class="highlight">
+      <strong>Solution: Hybrid Timeline</strong>
+      <ul>
+        <li><strong>Normal users (&lt; 10K followers):</strong> Fan-out on write. Push tweet to all followers' timeline caches.</li>
+        <li><strong>Celebrities (&gt; 10K followers):</strong> Fan-out on read. Merge celebrity tweets into timeline at read time.</li>
+        <li><strong>Read path:</strong> Timeline = Cached feed (push) + Live query for celebrity tweets (pull) → Merge &amp; rank</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card card-pink">
+    <h3>Trending Topics</h3>
+    <ul>
+      <li>Stream all tweets through Kafka</li>
+      <li>Extract hashtags; count occurrences per 5-min window</li>
+      <li>Algorithm: <strong>Count-Min Sketch</strong> for approximate frequency counting</li>
+      <li>Trending = topics with highest <em>velocity</em> (rate of change in frequency), not just raw count</li>
+      <li>Filter: remove always-popular topics, slurs, spam</li>
+      <li>Geo-based trending: partition by region</li>
+    </ul>
+  </div>
+
+  <div class="card card-orange">
+    <h3>Tweet Storage &amp; Sharding</h3>
+    <table>
+      <tr><th>Data</th><th>Storage</th><th>Shard Key</th></tr>
+      <tr><td>Tweets</td><td>MySQL (sharded)</td><td>tweet_id (snowflake — time-sorted)</td></tr>
+      <tr><td>User Timeline Cache</td><td>Redis (cluster)</td><td>user_id</td></tr>
+      <tr><td>Social Graph</td><td>Graph DB / Redis</td><td>user_id</td></tr>
+      <tr><td>Search Index</td><td>Elasticsearch</td><td>doc-based shards</td></tr>
+      <tr><td>Media</td><td>S3 + CDN</td><td>—</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!--  EXAMPLE 12 — DISTRIBUTED CACHE                 -->
+<!-- ═══════════════════════════════════════════════ -->
+<section id="ex-cache">
+  <h2 class="section-title"><span class="icon">⚡</span> Example: Distributed Cache (like Redis Cluster / Memcached)</h2>
+  <p class="section-subtitle">Consistent hashing, eviction, replication — the engine behind fast reads.</p>
+
+  <div class="card card-accent">
+    <h3>Consistent Hashing</h3>
+    <div class="diagram">
+<span class="hl">Hash Ring (0 to 2³² - 1):</span>
+
+              Node A
+               ╱ ╲
+         ●────●───●────●
+        ╱                ╲
+     Node D               Node B
+        ╲                ╱
+         ●────●───●────●
+               ╲ ╱
+              Node C
+
+Key "user:123" → hash → lands between Node A and Node B → stored on Node B
+Key "sess:456" → hash → lands between Node C and Node D → stored on Node D
+
+<span class="hl2">Adding Node E:</span> Only keys between Node D and Node E need to move.
+                 (Minimal redistribution!)
+    </div>
+    <div class="tip-box">💡 <strong>Virtual nodes:</strong> Each physical node maps to 100-200 virtual points on the ring. This ensures even distribution even with few physical nodes.</div>
+  </div>
+
+  <div class="card card-green">
+    <h3>Eviction Policies</h3>
+    <table>
+      <tr><th>Policy</th><th>Description</th><th>Use Case</th></tr>
+      <tr><td><strong>LRU</strong> (Least Recently Used)</td><td>Evict the key that hasn't been accessed longest</td><td>General purpose (most common)</td></tr>
+      <tr><td><strong>LFU</strong> (Least Frequently Used)</td><td>Evict the key accessed least often</td><td>When popular items should stay hot</td></tr>
+      <tr><td><strong>TTL</strong> (Time To Live)</td><td>Evict after expiration time</td><td>Session data, tokens</td></tr>
+      <tr><td><strong>Random</strong></td><td>Evict a random key</td><td>When access patterns are uniform</td></tr>
+      <tr><td><strong>FIFO</strong></td><td>Evict the oldest key</td><td>Simple, predictable workloads</td></tr>
+    </table>
+  </div>
+
+  <div class="card card-pink">
+    <h3>Cache Patterns</h3>
+    <div class="grid-2">
+      <div>
+        <h4>Cache-Aside (Lazy Loading)</h4>
+        <ol>
+          <li>App checks cache</li>
+          <li>Cache miss → query DB</li>
+          <li>App writes result to cache</li>
+          <li>Next read → cache hit</li>
+        </ol>
+        <p>✅ Only caches what's needed<br>❌ Cache miss = 3 round trips</p>
+      </div>
+      <div>
+        <h4>Write-Through</h4>
+        <ol>
+          <li>App writes to cache</li>
+          <li>Cache synchronously writes to DB</li>
+          <li>Reads always hit cache</li>
+        </ol>
+        <p>✅ Cache always has latest data<br>❌ Write latency increased<br>❌ Caches data that may never be read</p>
+      </div>
+      <div>
+        <h4>Write-Behind (Write-Back)</h4>
+        <ol>
+          <li>App writes to cache</li>
+          <li>Cache asynchronously writes to DB (batched)</li>
+        </ol>
+        <p>✅ Very fast writes<br>❌ Risk of data loss if cache crashes</p>
+      </div>
+      <div>
+        <h4>Read-Through</h4>
+        <ol>
+          <li>App queries cache</li>
+          <li>Cache miss → cache itself queries DB</li>
+          <li>Cache stores result &amp; returns</li>
+        </ol>
+        <p>✅ Simpler app code<br>❌ Cold start: first request is slow</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-orange">
+    <h3>Cache Stampede / Thundering Herd</h3>
+    <p>When a popular cache key expires, hundreds of concurrent requests simultaneously query the database.</p>
+    <h4>Solutions:</h4>
+    <ul>
+      <li><strong>Locking:</strong> First request acquires a lock, others wait. Only one DB query.</li>
+      <li><strong>Early expiration:</strong> Randomly refresh cache <em>before</em> TTL actually expires</li>
+      <li><strong>Stale-while-revalidate:</strong> Serve stale data while refreshing asynchronously</li>
+      <li><strong>Request coalescing:</strong> Group identical in-flight requests; return same result to all</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!--  TRADE-OFFS                                     -->
+<!-- ═══════════════════════════════════════════════ -->
+<section id="tradeoffs">
+  <h2 class="section-title"><span class="icon">⚖️</span> Common Trade-offs</h2>
+  <p class="section-subtitle">Every design involves trade-offs. Know them deeply.</p>
+
+  <div class="grid-2">
+    <div class="card card-accent">
+      <h4>SQL vs NoSQL</h4>
+      <table>
+        <tr><th>Aspect</th><th>SQL</th><th>NoSQL</th></tr>
+        <tr><td>Schema</td><td>Rigid, predefined</td><td>Flexible, schema-less</td></tr>
+        <tr><td>Scaling</td><td>Vertical (mostly)</td><td>Horizontal (built-in)</td></tr>
+        <tr><td>Joins</td><td>Efficient</td><td>Expensive / manual</td></tr>
+        <tr><td>ACID</td><td>Full support</td><td>Varies (often eventual)</td></tr>
+        <tr><td>Best for</td><td>Complex queries, financial</td><td>High throughput, flexible data</td></tr>
+      </table>
+    </div>
+    <div class="card card-green">
+      <h4>Monolith vs Microservices</h4>
+      <table>
+        <tr><th>Aspect</th><th>Monolith</th><th>Microservices</th></tr>
+        <tr><td>Complexity</td><td>Low initial</td><td>High (network, deploy)</td></tr>
+        <tr><td>Scaling</td><td>All-or-nothing</td><td>Per-service</td></tr>
+        <tr><td>Deployment</td><td>One unit</td><td>Independent release</td></tr>
+        <tr><td>Team size</td><td>Small teams</td><td>Large orgs</td></tr>
+        <tr><td>Data</td><td>Shared DB</td><td>DB per service</td></tr>
+      </table>
+    </div>
+    <div class="card card-pink">
+      <h4>REST vs GraphQL vs gRPC</h4>
+      <table>
+        <tr><th>Aspect</th><th>REST</th><th>GraphQL</th><th>gRPC</th></tr>
+        <tr><td>Protocol</td><td>HTTP/JSON</td><td>HTTP/JSON</td><td>HTTP/2 Protobuf</td></tr>
+        <tr><td>Over-fetching</td><td>Common</td><td>No (client picks)</td><td>No (typed schema)</td></tr>
+        <tr><td>Learning curve</td><td>Low</td><td>Medium</td><td>High</td></tr>
+        <tr><td>Best for</td><td>Public APIs</td><td>Flexible frontends</td><td>Internal services</td></tr>
+      </table>
+    </div>
+    <div class="card card-orange">
+      <h4>Push vs Pull vs Hybrid</h4>
+      <table>
+        <tr><th>Model</th><th>Mechanism</th><th>Best For</th></tr>
+        <tr><td>Push</td><td>Server sends data to client (WebSocket, SSE)</td><td>Real-time, low-latency</td></tr>
+        <tr><td>Pull</td><td>Client polls server periodically</td><td>Simple, infrequent updates</td></tr>
+        <tr><td>Long Poll</td><td>Client sends request; server holds until data ready</td><td>Near-real-time without WS</td></tr>
+        <tr><td>Hybrid</td><td>Push when possible, pull as fallback</td><td>Most production systems</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!--  CAP THEOREM                                    -->
+<!-- ═══════════════════════════════════════════════ -->
+<section id="cap">
+  <h2 class="section-title"><span class="icon">🔺</span> CAP Theorem &amp; PACELC</h2>
+  <p class="section-subtitle">The fundamental constraint of distributed systems.</p>
+
+  <div class="card card-accent">
+    <h3>CAP Theorem</h3>
+    <p>In a distributed system, during a <strong>network partition (P)</strong>, you can only guarantee either <strong>Consistency (C)</strong> or <strong>Availability (A)</strong>, not both.</p>
+    <div class="diagram">
+                    <span class="hl">C</span>onsistency
+                       /\
+                      /  \
+                     /    \
+                    / <span class="hl2">Pick</span>  \
+                   /  <span class="hl2">Two</span>   \
+                  /          \
+                 /____________\
+          <span class="hl">A</span>vailability ── <span class="hl">P</span>artition Tolerance
+
+  CP Systems: MongoDB, HBase, Redis (cluster)
+  → Sacrifice availability during partitions
+  → Return error rather than stale data
+
+  AP Systems: Cassandra, DynamoDB, CouchDB
+  → Sacrifice consistency during partitions
+  → Return stale data rather than error
+
+  CA Systems: Traditional RDBMS (single node)
+  → Not partition tolerant (not truly distributed)
+    </div>
+  </div>
+
+  <div class="card card-green">
+    <h3>PACELC Extension</h3>
+    <p>If <strong>P</strong>artition → choose <strong>A</strong> or <strong>C</strong>. <strong>E</strong>lse (no partition) → choose <strong>L</strong>atency or <strong>C</strong>onsistency.</p>
+    <table>
+      <tr><th>System</th><th>During Partition</th><th>During Normal</th><th>Classification</th></tr>
+      <tr><td>Cassandra</td><td>Availability</td><td>Latency</td><td>PA/EL</td></tr>
+      <tr><td>DynamoDB</td><td>Availability</td><td>Latency</td><td>PA/EL</td></tr>
+      <tr><td>MongoDB</td><td>Consistency</td><td>Consistency</td><td>PC/EC</td></tr>
+      <tr><td>PNUTS (Yahoo)</td><td>Consistency</td><td>Latency</td><td>PC/EL</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!--  SCALING PATTERNS                               -->
+<!-- ═══════════════════════════════════════════════ -->
+<section id="scaling">
+  <h2 class="section-title"><span class="icon">📈</span> Scaling Patterns</h2>
+  <p class="section-subtitle">Strategies for handling growth from 100 to 100M users.</p>
+
+  <div class="card card-accent">
+    <h3>Database Scaling</h3>
+    <h4>Replication</h4>
+    <div class="diagram">
+         ┌──────────┐
+         │  <span class="hl">Primary</span>  │◄── All Writes
+         │  (Master) │
+         └────┬─────┘
+              │ Replication
+    ┌─────────┼─────────┐
+    ▼         ▼         ▼
+┌────────┐┌────────┐┌────────┐
+│<span class="hl2">Replica</span> ││<span class="hl2">Replica</span> ││<span class="hl2">Replica</span> │ ◄── Read Queries
+│  (R1)  ││  (R2)  ││  (R3)  │
+└────────┘└────────┘└────────┘
+    </div>
+
+    <h4>Sharding (Horizontal Partitioning)</h4>
+    <div class="diagram">
+<span class="hl">Range-Based Sharding:</span>
+  Shard 1: users A-H    │  Shard 2: users I-P    │  Shard 3: users Q-Z
+  └─ Even if data isn't    └─ "Hot" letters may     └─ Some shards
+     uniformly distributed     cause imbalance          may be empty
+
+<span class="hl2">Hash-Based Sharding:</span>
+  shard = hash(user_id) % num_shards
+  └─ Even distribution ✓   └─ Adding shards requires rehashing ✗
+                               (use consistent hashing to minimize reshuffling)
+
+<span class="hl3">Directory-Based Sharding:</span>
+  Lookup table: user_id → shard_id
+  └─ Most flexible           └─ Lookup table is a SPOF / bottleneck
+    </div>
+  </div>
+
+  <div class="card card-green">
+    <h3>Application Scaling</h3>
+    <div class="grid-2">
+      <div>
+        <h4>Stateless Services</h4>
+        <ul>
+          <li>Store session state in Redis / external store</li>
+          <li>Any server can handle any request</li>
+          <li>Scale simply by adding more instances</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Event-Driven Architecture</h4>
+        <ul>
+          <li>Services communicate via events (Kafka, RabbitMQ)</li>
+          <li>Decouples producer from consumer</li>
+          <li>Each service scales independently</li>
+        </ul>
+      </div>
+      <div>
+        <h4>CQRS (Command Query Responsibility Segregation)</h4>
+        <ul>
+          <li>Separate write model from read model</li>
+          <li>Optimize each independently</li>
+          <li>Often combined with Event Sourcing</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Circuit Breaker</h4>
+        <ul>
+          <li>Monitor failure rate of downstream calls</li>
+          <li>Open circuit after threshold → fail fast</li>
+          <li>Half-open: periodically test if service recovered</li>
+          <li>Prevents cascade failures</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-pink">
+    <h3>Scaling Journey: 1 → 100M Users</h3>
+    <table>
+      <tr><th>Users</th><th>Architecture</th><th>Key Changes</th></tr>
+      <tr><td>1 - 1K</td><td>Single server</td><td>Monolith, single DB, minimal caching</td></tr>
+      <tr><td>1K - 10K</td><td>Separate web &amp; DB</td><td>Add CDN, basic caching (Redis)</td></tr>
+      <tr><td>10K - 100K</td><td>Load balancer + replicas</td><td>Read replicas, session store in Redis</td></tr>
+      <tr><td>100K - 1M</td><td>Microservices begin</td><td>Message queues, sharding starts</td></tr>
+      <tr><td>1M - 10M</td><td>Full microservices</td><td>Multiple caching layers, search infra, monitoring</td></tr>
+      <tr><td>10M - 100M</td><td>Global distribution</td><td>Multi-region, data partitioning, eventual consistency</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!--  CHEAT SHEET                                    -->
+<!-- ═══════════════════════════════════════════════ -->
+<section id="cheatsheet">
+  <h2 class="section-title"><span class="icon">📋</span> System Design Cheat Sheet</h2>
+  <p class="section-subtitle">Quick reference for common components, decisions, and numbers.</p>
+
+  <div class="card card-accent">
+    <h3>When to Use What</h3>
+    <table>
+      <tr><th>Need</th><th>Solution</th><th>Technology</th></tr>
+      <tr><td>Fast key-value lookups</td><td>In-memory cache</td><td>Redis, Memcached</td></tr>
+      <tr><td>Full-text search</td><td>Search engine</td><td>Elasticsearch, Solr</td></tr>
+      <tr><td>Complex queries &amp; joins</td><td>Relational DB</td><td>PostgreSQL, MySQL</td></tr>
+      <tr><td>High write throughput</td><td>Wide-column store</td><td>Cassandra, ScyllaDB</td></tr>
+      <tr><td>Flexible schema, documents</td><td>Document store</td><td>MongoDB, CouchDB</td></tr>
+      <tr><td>Relationships / graph queries</td><td>Graph database</td><td>Neo4j, Amazon Neptune</td></tr>
+      <tr><td>Async processing</td><td>Message queue</td><td>Kafka, RabbitMQ, SQS</td></tr>
+      <tr><td>Static file delivery</td><td>CDN + Object storage</td><td>CloudFront + S3</td></tr>
+      <tr><td>Real-time communication</td><td>WebSockets</td><td>Socket.IO, native WS</td></tr>
+      <tr><td>Time-series data</td><td>Time-series DB</td><td>InfluxDB, TimescaleDB</td></tr>
+      <tr><td>Unique ID generation</td><td>Distributed ID gen</td><td>Snowflake, UUID v7</td></tr>
+      <tr><td>Geospatial queries</td><td>Geo index</td><td>Redis GEO, PostGIS, H3</td></tr>
+      <tr><td>Configuration / service discovery</td><td>Distributed KV</td><td>etcd, Consul, ZooKeeper</td></tr>
+      <tr><td>Workflow orchestration</td><td>Workflow engine</td><td>Temporal, Airflow, Step Functions</td></tr>
+    </table>
+  </div>
+
+  <div class="card card-green">
+    <h3>Numbers Every Engineer Should Know</h3>
+    <div class="grid-2">
+      <div>
+        <h4>Throughput</h4>
+        <ul>
+          <li>Redis: 100K+ ops/sec</li>
+          <li>Kafka: 1M+ messages/sec/broker</li>
+          <li>PostgreSQL: 10K-50K queries/sec</li>
+          <li>NGINX: 100K+ concurrent connections</li>
+          <li>Single WebSocket server: ~100K connections</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Storage &amp; Data Sizes</h4>
+        <ul>
+          <li>A tweet: ~300 bytes</li>
+          <li>A URL record: ~500 bytes</li>
+          <li>An image thumbnail: ~50 KB</li>
+          <li>A photo (compressed): ~200 KB - 2 MB</li>
+          <li>A video minute (HD): ~150 MB</li>
+          <li>1 million records × 1 KB = 1 GB</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-purple">
+    <h3>Acronyms &amp; Keywords Quick Reference</h3>
+    <div class="grid-3">
+      <div>
+        <h4>Principles</h4>
+        <ul>
+          <li><strong>CAP</strong> — Consistency, Availability, Partition tolerance</li>
+          <li><strong>ACID</strong> — Atomicity, Consistency, Isolation, Durability</li>
+          <li><strong>BASE</strong> — Basically Available, Soft state, Eventual consistency</li>
+          <li><strong>SLA/SLO/SLI</strong> — Service Level Agreement/Objective/Indicator</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Patterns</h4>
+        <ul>
+          <li><strong>CQRS</strong> — Command Query Responsibility Segregation</li>
+          <li><strong>Saga</strong> — Distributed transaction pattern</li>
+          <li><strong>Bulkhead</strong> — Isolate failures</li>
+          <li><strong>Sidecar</strong> — Deploy helper alongside service</li>
+          <li><strong>Strangler Fig</strong> — Incremental migration</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Algorithms</h4>
+        <ul>
+          <li><strong>Consistent Hashing</strong> — Balanced shard distribution</li>
+          <li><strong>Bloom Filter</strong> — Probabilistic set membership</li>
+          <li><strong>Merkle Tree</strong> — Data integrity verification</li>
+          <li><strong>Raft/Paxos</strong> — Consensus algorithms</li>
+          <li><strong>Gossip Protocol</strong> — Decentralized communication</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-orange">
+    <h3>Interview Communication Template</h3>
+    <div class="highlight">
+      <strong>Step 1:</strong> "Let me start by clarifying the requirements…"<br>
+      <strong>Step 2:</strong> "Let me estimate the scale we're dealing with…"<br>
+      <strong>Step 3:</strong> "Here's my high-level design…" [draw diagram]<br>
+      <strong>Step 4:</strong> "Let me dive deeper into [bottleneck]. The trade-off here is…"<br>
+      <strong>Step 5:</strong> "To handle failures, we could… For monitoring, I'd add…"<br>
+      <strong>Closing:</strong> "To summarize, the key design decisions are… and the main trade-offs are…"
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!--  ADDITIONAL DESIGN EXAMPLES (CONDENSED)         -->
+<!-- ═══════════════════════════════════════════════ -->
+<section>
+  <h2 class="section-title"><span class="icon">📚</span> More Design Examples — Quick References</h2>
+  <p class="section-subtitle">Condensed designs for additional frequently asked questions.</p>
+
+  <details>
+    <summary>🏦 Design a Payment System (Stripe / PayPal)</summary>
+    <div class="inner">
+      <div class="flow">
+        <div class="flow-box primary">Client</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box">Payment Gateway</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box green">Payment Service</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box orange">Payment Processor (Stripe)</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box pink">Ledger DB</div>
+      </div>
+      <h4>Key Concepts</h4>
+      <ul>
+        <li><strong>Idempotency:</strong> Every request has a unique idempotency_key. Retries produce the same result.</li>
+        <li><strong>Double-entry bookkeeping:</strong> Every transaction records a debit AND credit entry.</li>
+        <li><strong>Reconciliation:</strong> Periodically compare internal ledger with payment processor's records.</li>
+        <li><strong>PCI DSS Compliance:</strong> Never store raw card numbers. Use tokenization.</li>
+        <li><strong>Exactly-once delivery:</strong> Combine idempotency + at-least-once delivery.</li>
+        <li><strong>State machine:</strong> PENDING → PROCESSING → SUCCESS / FAILED / REFUNDED</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>🎫 Design a Ticket Booking System (BookMyShow / Ticketmaster)</summary>
+    <div class="inner">
+      <h4>Key Challenges</h4>
+      <ul>
+        <li><strong>Seat Selection:</strong> Optimistic locking with version numbers. SELECT ... FOR UPDATE for critical section.</li>
+        <li><strong>Temporary Hold:</strong> Lock seats for 10 min during checkout. Release if payment not completed.</li>
+        <li><strong>Distributed Lock:</strong> Redis SETNX with TTL for seat locking across instances.</li>
+        <li><strong>Waiting Room:</strong> Queue users during high demand (virtual queue with position tracking).</li>
+        <li><strong>Overbooking Protection:</strong> Strict inventory count with atomic decrement.</li>
+      </ul>
+      <div class="diagram">
+User selects seat → <span class="hl">Lock seat (Redis, 10 min TTL)</span>
+→ Show checkout page → User pays
+→ <span class="hl2">Confirm booking (persist to DB)</span> → Release lock
+→ If timeout: <span class="hl3">Release lock, seat available again</span>
+      </div>
+    </div>
+  </details>
+
+  <details>
+    <summary>📊 Design a Metrics / Monitoring System (Datadog / Prometheus)</summary>
+    <div class="inner">
+      <div class="flow">
+        <div class="flow-box primary">Applications (emit metrics)</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box">Collection Agents</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box green">Kafka (ingestion)</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box orange">Time-Series DB</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box pink">Dashboard + Alerting</div>
+      </div>
+      <h4>Key Concepts</h4>
+      <ul>
+        <li><strong>Push vs Pull:</strong> Push (StatsD, agents) vs Pull (Prometheus scrapes endpoints)</li>
+        <li><strong>Aggregation:</strong> Pre-aggregate at source (1-min, 5-min, 1-hour windows) to reduce storage</li>
+        <li><strong>Downsampling:</strong> Keep raw data for 7 days, 1-min aggregates for 30 days, 1-hour for 1 year</li>
+        <li><strong>Storage:</strong> Time-series DB (InfluxDB, TimescaleDB) optimized for append-only writes and time-range queries</li>
+        <li><strong>Alerting:</strong> Rule engine evaluates conditions → triggers webhook/email/PagerDuty</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>🤖 Design an Autocomplete / Typeahead System</summary>
+    <div class="inner">
+      <h4>Architecture</h4>
+      <ul>
+        <li><strong>Trie (Prefix Tree):</strong> Each node stores a character. Traverse to find all words with given prefix.</li>
+        <li><strong>Ranking:</strong> Store frequency/score at leaf nodes. Return top-K by score.</li>
+        <li><strong>Caching:</strong> Cache results for common prefixes. Top 1000 prefixes cover 80%+ of queries.</li>
+        <li><strong>Data Pipeline:</strong> Kafka → aggregate search queries → rebuild Trie weekly → deploy to servers</li>
+        <li><strong>Client Optimization:</strong> Debounce input (300ms), cache local results, pre-fetch next prefix</li>
+      </ul>
+      <div class="diagram">
+Trie:       (root)
+           / | \
+          t  a  b
+         /   |   \
+        tr  ap   be
+       / \   |    |
+     tre tri app  bes
+      |   |   |    |
+    tree trip apple best
+    (50) (30) (90) (40) ← frequency scores
+      </div>
+    </div>
+  </details>
+
+  <details>
+    <summary>🕷️ Design a Web Crawler</summary>
+    <div class="inner">
+      <div class="flow">
+        <div class="flow-box primary">Seed URLs</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box">URL Frontier (Priority Queue)</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box green">Fetcher Workers</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box orange">HTML Parser</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box pink">URL Extractor + Dedup</div>
+      </div>
+      <h4>Key Concepts</h4>
+      <ul>
+        <li><strong>BFS traversal:</strong> Level-by-level exploration of the web graph</li>
+        <li><strong>Politeness:</strong> robots.txt compliance, per-domain rate limiting (1 req/sec/domain)</li>
+        <li><strong>Deduplication:</strong> Bloom filter for URL dedup (billions of URLs, low memory)</li>
+        <li><strong>Content fingerprinting:</strong> SimHash to detect near-duplicate pages</li>
+        <li><strong>URL Frontier:</strong> Priority queue with politeness constraints (back queue per domain)</li>
+        <li><strong>Scaling:</strong> Partition URLs by domain hash → each worker handles a subset of domains</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>📧 Design an Email System (Gmail)</summary>
+    <div class="inner">
+      <h4>Key Components</h4>
+      <ul>
+        <li><strong>SMTP Pipeline:</strong> Receive → Virus/Spam scan → Deliver to mailbox</li>
+        <li><strong>Storage:</strong> Emails as blobs (S3); metadata in DB (labels, read status, threading)</li>
+        <li><strong>Search:</strong> Elasticsearch index per user; index subject, body, sender, attachments</li>
+        <li><strong>Spam Filter:</strong> ML model (Naive Bayes/DNN) trained on user feedback + global signals</li>
+        <li><strong>Push:</strong> IMAP IDLE or WebSocket for real-time inbox updates</li>
+        <li><strong>Storage Estimate:</strong> 500M users × 50 emails/day × 50KB avg = 1.25 PB/day</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>🎮 Design an Online Multiplayer Game Backend</summary>
+    <div class="inner">
+      <h4>Key Components</h4>
+      <ul>
+        <li><strong>Protocol:</strong> UDP for real-time game state (fast, lossy OK); TCP for chat, authentication</li>
+        <li><strong>Matchmaking:</strong> Skill-based (ELO/Glicko), queue players, create balanced teams, optimize wait time vs match quality</li>
+        <li><strong>Game State Sync:</strong> Authoritative server model — server validates all moves, clients predict locally</li>
+        <li><strong>Lag Compensation:</strong> Client-side prediction + server reconciliation + entity interpolation</li>
+        <li><strong>Tick Rate:</strong> 20-128 updates/sec depending on game type (FPS: 64-128, MMORPG: 20)</li>
+        <li><strong>Infrastructure:</strong> Dedicated game servers per match, auto-scaling based on player count, regional deployment</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>📝 Design a Collaborative Editor (Google Docs)</summary>
+    <div class="inner">
+      <h4>Key Concepts</h4>
+      <ul>
+        <li><strong>OT (Operational Transformation):</strong> Transform concurrent operations so they can be applied in any order. Used by Google Docs.</li>
+        <li><strong>CRDT (Conflict-Free Replicated Data Type):</strong> Data structure that automatically resolves conflicts. Used by Figma, Apple Notes.</li>
+        <li><strong>Architecture:</strong> Client ↔ WebSocket ↔ Collaboration Server ↔ Operation Log</li>
+        <li><strong>Cursor Sync:</strong> Broadcast cursor positions via WebSocket to all participants</li>
+        <li><strong>Versioning:</strong> Each operation has a version number; optimistic concurrency with rebasing</li>
+        <li><strong>Offline:</strong> Queue operations locally; sync and merge on reconnect</li>
+      </ul>
+      <div class="diagram">
+<span class="hl">OT Example:</span>
+Client A: Insert "X" at position 2    Original: "ABCD"
+Client B: Delete char at position 1
+
+Without OT:  A sees "AXBCD" → delete pos 1 → "XBCD"  ✗
+             B sees "ACD"   → insert pos 2 → "ACXD"   ✗  (different results!)
+
+With OT:     Transform B's op against A's op:
+             B's delete pos 1 → after A's insert at 2, still delete pos 1
+             A's insert pos 2 → after B's delete at 1, adjust to pos 1
+             Both converge to: "AXCD"  ✓
+      </div>
+    </div>
+  </details>
+
+  <details>
+    <summary>🗺️ Design Google Maps</summary>
+    <div class="inner">
+      <h4>Key Components</h4>
+      <ul>
+        <li><strong>Map Tiles:</strong> Pre-rendered at multiple zoom levels (0-20). Each tile = 256×256 px. Stored on CDN.</li>
+        <li><strong>Routing:</strong> Weighted graph. Algorithms: Dijkstra (exact), A* (heuristic), Contraction Hierarchies (fast)</li>
+        <li><strong>ETA:</strong> Historical data + real-time traffic (from driver GPS pings) + ML prediction</li>
+        <li><strong>Geospatial Index:</strong> S2/H3 cells for efficient spatial queries</li>
+        <li><strong>Places Search:</strong> Elasticsearch with geo_point filter + text search</li>
+        <li><strong>Real-time Traffic:</strong> Aggregate anonymous location data → compute speed per road segment → color-code overlay</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>🏗️ Design a Distributed Task Scheduler (like Airflow / cron at scale)</summary>
+    <div class="inner">
+      <h4>Architecture</h4>
+      <ul>
+        <li><strong>Task Queue:</strong> Store tasks with scheduled_at time, priority, status. Partition by time window.</li>
+        <li><strong>Scheduler:</strong> Polls for due tasks, distributes to workers. Leader-elected (ZooKeeper/Raft).</li>
+        <li><strong>Workers:</strong> Pull tasks from queue, execute, report result. Stateless, horizontally scalable.</li>
+        <li><strong>Idempotency:</strong> Tasks may be executed more than once (at-least-once). Design tasks to be idempotent.</li>
+        <li><strong>Failure Handling:</strong> Heartbeat-based detection. If worker dies, task re-queued after timeout.</li>
+        <li><strong>DAG Support:</strong> Tasks can depend on other tasks. Execute in topological order.</li>
+      </ul>
+    </div>
+  </details>
+</section>
+
+</div><!-- /container -->
+
+<!-- ═══════════ FOOTER ═══════════ -->
+<footer style="text-align:center;padding:40px 20px;border-top:1px solid var(--border);color:var(--muted);font-size:.88rem">
+  <p>System Design Complete Guide — Covering fundamentals, 30+ interview questions, 12 detailed examples, and practical tips.</p>
+  <p style="margin-top:8px">Study smart. Design well. Ship confidently. 🚀</p>
+</footer>
+
+</body>
+</html>

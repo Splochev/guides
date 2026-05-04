@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jest & React Testing Library — Complete Guide</title>
+  <style>
+    :root {
+      --primary: #6366f1;
+      --primary-dark: #4f46e5;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --info: #38bdf8;
+      --purple: #a855f7;
+      --bg-dark: #0f172a;
+      --bg-card: #1e293b;
+      --bg-card-hover: #334155;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --border: #334155;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg-dark);
+      color: var(--text-primary);
+      line-height: 1.7;
+    }
+
+    /* ── Layout ── */
+    .page { display: flex; min-height: 100vh; }
+
+    aside {
+      width: 260px;
+      flex-shrink: 0;
+      background: var(--bg-card);
+      border-right: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      padding: 1.5rem 0;
+    }
+
+    aside .logo {
+      padding: 0 1.5rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1rem;
+    }
+    aside .logo h2 {
+      font-size: 1rem;
+      background: linear-gradient(135deg, var(--primary), var(--purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    aside .logo p { font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.25rem; }
+
+    aside nav a {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.55rem 1.5rem;
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 0.875rem;
+      transition: all 0.2s;
+      border-left: 3px solid transparent;
+    }
+    aside nav a:hover { color: var(--text-primary); background: rgba(99,102,241,0.07); }
+    aside nav a.active { color: var(--primary); border-left-color: var(--primary); background: rgba(99,102,241,0.1); }
+    aside nav .section-label {
+      padding: 1rem 1.5rem 0.35rem;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-secondary);
+      opacity: 0.6;
+    }
+
+    main { flex: 1; min-width: 0; }
+
+    header {
+      text-align: center;
+      padding: 4rem 2rem 3rem;
+      border-bottom: 1px solid var(--border);
+      background: radial-gradient(ellipse at top, rgba(99,102,241,0.12) 0%, transparent 70%);
+    }
+    header h1 {
+      font-size: 2.8rem;
+      background: linear-gradient(135deg, var(--primary), var(--purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 0.75rem;
+    }
+    header p { color: var(--text-secondary); font-size: 1.1rem; max-width: 600px; margin: 0 auto; }
+    .header-badges { display: flex; gap: 0.5rem; justify-content: center; margin-top: 1.25rem; flex-wrap: wrap; }
+    .header-badge {
+      font-size: 0.75rem;
+      padding: 0.3rem 0.8rem;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    /* ── Content area ── */
+    .content { padding: 2.5rem 3rem; max-width: 960px; }
+
+    /* ── Sections ── */
+    .section { margin-bottom: 3.5rem; scroll-margin-top: 2rem; }
+    .section > h2 {
+      font-size: 1.6rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1.5rem;
+    }
+    .section > h2 .icon { font-size: 1.4rem; }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+    .card h3 {
+      font-size: 1.05rem;
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .card p { color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 0.75rem; }
+    .card p:last-child { margin-bottom: 0; }
+
+    /* ── Grid layouts ── */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; }
+    @media (max-width: 720px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .content { padding: 1.5rem 1rem; }
+      aside { display: none; }
+      header h1 { font-size: 1.8rem; }
+    }
+
+    /* ── Code blocks ── */
+    .code-wrap {
+      background: #0d1117;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin: 1rem 0;
+      overflow: hidden;
+    }
+    .code-wrap .code-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.5rem 1rem;
+      background: #161b22;
+      border-bottom: 1px solid var(--border);
+    }
+    .code-wrap .code-label { font-size: 0.75rem; color: var(--text-secondary); font-family: monospace; }
+    .copy-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      padding: 0.2rem 0.6rem;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 0.72rem;
+      transition: all 0.2s;
+    }
+    .copy-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .code-wrap pre {
+      padding: 1.1rem 1.25rem;
+      overflow-x: auto;
+      font-family: 'Consolas', 'Fira Code', monospace;
+      font-size: 0.875rem;
+      line-height: 1.7;
+      margin: 0;
+    }
+
+    /* ── Syntax colours ── */
+    .k  { color: #ff7b72; }   /* keyword */
+    .fn { color: #d2a8ff; }   /* function name */
+    .s  { color: #a5d6ff; }   /* string */
+    .c  { color: #8b949e; font-style: italic; } /* comment */
+    .n  { color: #79c0ff; }   /* number / literal */
+    .m  { color: #ffa657; }   /* method */
+    .v  { color: #f8f8f2; }   /* variable */
+    .p  { color: #e6edf3; }   /* plain */
+
+    /* ── Callout boxes ── */
+    .box {
+      border-radius: 0 10px 10px 0;
+      padding: 1rem 1.25rem;
+      margin: 1.1rem 0;
+      border-left: 4px solid;
+    }
+    .box h5 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.4rem; }
+    .box p, .box li { font-size: 0.875rem; color: var(--text-secondary); }
+    .box.info  { border-color: var(--primary); background: rgba(99,102,241,0.08); }
+    .box.info h5  { color: var(--primary); }
+    .box.tip   { border-color: var(--success); background: rgba(16,185,129,0.08); }
+    .box.tip h5   { color: var(--success); }
+    .box.warn  { border-color: var(--warning); background: rgba(245,158,11,0.08); }
+    .box.warn h5  { color: var(--warning); }
+    .box.danger{ border-color: var(--danger); background: rgba(239,68,68,0.08); }
+    .box.danger h5{ color: var(--danger); }
+    .box ul { padding-left: 1.25rem; margin-top: 0.4rem; }
+    .box li { margin-bottom: 0.2rem; }
+
+    /* ── Tables ── */
+    table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.875rem; }
+    th { background: rgba(99,102,241,0.15); color: var(--primary); padding: 0.65rem 0.9rem; text-align: left; border: 1px solid var(--border); }
+    td { padding: 0.6rem 0.9rem; border: 1px solid var(--border); color: var(--text-secondary); vertical-align: top; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+    code { background: rgba(99,102,241,0.15); color: #d2a8ff; padding: 0.1rem 0.4rem; border-radius: 4px; font-family: monospace; font-size: 0.85em; }
+
+    /* ── Pill badges ── */
+    .badge {
+      display: inline-block;
+      font-size: 0.7rem;
+      padding: 0.15rem 0.55rem;
+      border-radius: 20px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .badge.green  { background: rgba(16,185,129,0.15); color: var(--success); }
+    .badge.blue   { background: rgba(56,189,248,0.15); color: var(--info); }
+    .badge.orange { background: rgba(255,166,87,0.15); color: var(--warning); }
+    .badge.red    { background: rgba(239,68,68,0.15); color: var(--danger); }
+    .badge.purple { background: rgba(168,85,247,0.15); color: var(--purple); }
+
+    /* ── Pyramid visual ── */
+    .pyramid { margin: 1.5rem auto; max-width: 420px; }
+    .pyramid-level {
+      text-align: center;
+      padding: 0.8rem 1rem;
+      margin: 0 auto 4px;
+      border-radius: 6px;
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+
+    /* ── Step list ── */
+    .steps { list-style: none; }
+    .steps li {
+      display: flex;
+      gap: 1rem;
+      padding: 0.75rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .steps li:last-child { border-bottom: none; }
+    .step-num {
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+      background: var(--primary);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .step-body strong { display: block; margin-bottom: 0.2rem; }
+    .step-body span { font-size: 0.875rem; color: var(--text-secondary); }
+
+    /* ── Matcher reference rows ── */
+    .matcher-group { margin-bottom: 1.5rem; }
+    .matcher-group h4 {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-secondary);
+      margin-bottom: 0.6rem;
+      padding-bottom: 0.4rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .matcher-row {
+      display: flex;
+      align-items: baseline;
+      gap: 1rem;
+      padding: 0.5rem 0;
+      border-bottom: 1px dashed rgba(51,65,85,0.6);
+    }
+    .matcher-row:last-child { border-bottom: none; }
+    .matcher-name { width: 240px; flex-shrink: 0; }
+    .matcher-desc { font-size: 0.85rem; color: var(--text-secondary); }
+
+    footer {
+      text-align: center;
+      padding: 2rem;
+      border-top: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+
+<div class="page">
+
+  <!-- ── Sidebar ─────────────────────────────────────────── -->
+  <aside>
+    <div class="logo">
+      <h2>Testing Guide</h2>
+      <p>Jest · React Testing Library</p>
+    </div>
+    <nav>
+      <div class="section-label">Foundations</div>
+      <a href="#concepts">📐 Core Concepts</a>
+      <a href="#anatomy">🔬 Anatomy of a Test</a>
+      <a href="#pyramid">🔺 Test Pyramid</a>
+
+      <div class="section-label">Jest API</div>
+      <a href="#globals">🌐 Globals</a>
+      <a href="#matchers">✅ Matchers</a>
+      <a href="#async">⏳ Async Tests</a>
+      <a href="#mocks">🎭 Mocks & Spies</a>
+      <a href="#module-mocking">📦 Module Mocking</a>
+
+      <div class="section-label">React Testing</div>
+      <a href="#rtl">⚛️ React Testing Library</a>
+      <a href="#queries">🔍 Query Reference</a>
+      <a href="#hooks">🪝 Testing Hooks</a>
+
+      <div class="section-label">Advanced</div>
+      <a href="#coverage">📊 Coverage</a>
+      <a href="#patterns">💡 Patterns & Tips</a>
+    </nav>
+  </aside>
+
+  <!-- ── Main ────────────────────────────────────────────── -->
+  <main>
+    <header>
+      <h1>Jest &amp; React Testing Library</h1>
+      <p>A complete reference guide for writing reliable, maintainable frontend tests.</p>
+      <div class="header-badges">
+        <span class="header-badge">Jest 30</span>
+        <span class="header-badge">@testing-library/react 16</span>
+        <span class="header-badge">TypeScript</span>
+        <span class="header-badge">jsdom</span>
+      </div>
+    </header>
+
+    <div class="content">
+
+      <!-- ═══════════════════════════════════════════════════ -->
+      <!--  1. CORE CONCEPTS                                   -->
+      <!-- ═══════════════════════════════════════════════════ -->
+      <section class="section" id="concepts">
+        <h2><span class="icon">📐</span> Core Concepts</h2>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>What is a unit test?</h3>
+            <p>A test that checks a single, isolated piece of behaviour — a function, component, or hook — without relying on external services (databases, APIs, the real DOM).</p>
+            <p>Fast to run (&lt;5ms each), deterministic (same result every time), and easy to debug.</p>
+          </div>
+          <div class="card">
+            <h3>Why write tests?</h3>
+            <p>Tests give you <strong>confidence to change code</strong>. A failing test after a refactor means you broke something. Green tests mean your change is safe to ship.</p>
+            <p>They also document <em>intended behaviour</em> better than comments do.</p>
+          </div>
+          <div class="card">
+            <h3>What should I test?</h3>
+            <p>Test <strong>behaviour</strong>, not implementation. Ask: "What does this do from the user's perspective?" not "How does it do it internally?"</p>
+            <p>Avoid testing: library internals, CSS classes, which setState was called.</p>
+          </div>
+          <div class="card">
+            <h3>Test confidence vs. cost</h3>
+            <p>A test that closely mirrors real usage gives more confidence but is slower to write. Unit tests are fast and cheap. E2E tests are slow and expensive. Aim for the right mix.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════ -->
+      <!--  2. ANATOMY                                         -->
+      <!-- ═══════════════════════════════════════════════════ -->
+      <section class="section" id="anatomy">
+        <h2><span class="icon">🔬</span> Anatomy of a Test</h2>
+
+        <p style="color:var(--text-secondary);margin-bottom:1rem;">Every test you write should follow the <strong>AAA pattern</strong>: Arrange → Act → Assert. This keeps tests readable and debuggable.</p>
+
+        <div class="code-wrap">
+          <div class="code-header">
+            <span class="code-label">The AAA Pattern</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <pre><span class="k">import</span> <span class="p">{ </span><span class="fn">render</span><span class="p">, </span><span class="fn">screen</span><span class="p">, </span><span class="fn">fireEvent</span><span class="p"> } </span><span class="k">from</span> <span class="s">'@testing-library/react'</span><span class="p">;</span>
+<span class="k">import</span> <span class="p">{ </span><span class="v">Counter</span><span class="p"> } </span><span class="k">from</span> <span class="s">'./Counter'</span><span class="p">;</span>
+
+<span class="fn">it</span><span class="p">(</span><span class="s">'increments the count when the button is clicked'</span><span class="p">, () =&gt; {</span>
+
+  <span class="c">// ── 1. ARRANGE ─────────────────────────────────────────</span>
+  <span class="c">// Set up everything the test needs before acting.</span>
+  <span class="fn">render</span><span class="p">(&lt;</span><span class="v">Counter</span> <span class="m">initialValue</span><span class="p">={</span><span class="n">0</span><span class="p">} /&gt;);</span>
+
+  <span class="c">// ── 2. ACT ─────────────────────────────────────────────</span>
+  <span class="c">// Perform the action you are testing.</span>
+  <span class="fn">fireEvent</span><span class="p">.</span><span class="m">click</span><span class="p">(</span><span class="fn">screen</span><span class="p">.</span><span class="m">getByRole</span><span class="p">(</span><span class="s">'button'</span><span class="p">, { </span><span class="m">name</span><span class="p">:</span> <span class="s">'Increment'</span><span class="p"> }));</span>
+
+  <span class="c">// ── 3. ASSERT ──────────────────────────────────────────</span>
+  <span class="c">// Check the outcome is what you expect.</span>
+  <span class="fn">expect</span><span class="p">(</span><span class="fn">screen</span><span class="p">.</span><span class="m">getByText</span><span class="p">(</span><span class="s">'Count: 1'</span><span class="p">)).</span><span class="m">toBeInTheDocument</span><span class="p">();</span>
+<span class="p">});</span></pre>
+        </div>
+
+        <div class="box tip">
+          <h5>Golden rule</h5>
+          <p>Each test should assert <strong>one thing</strong>. If a test fails, you immediately know <em>what</em> broke without reading the whole block.</p>
+        </div>
+
+        <div class="box info">
+          <h5>Test naming convention</h5>
+          <p>Use the format: <code>"[subject] [condition] [expected result]"</code></p>
+          <p>Examples: <code>"adds card to collection when button is clicked"</code>, <code>"does NOT call onLoadMore when isLoading is true"</code></p>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════ -->
+      <!--  3. TEST PYRAMID                                    -->
+      <!-- ═══════════════════════════════════════════════════ -->
+      <section class="section" id="pyramid">
+        <h2><span class="icon">🔺</span> Test Pyramid</h2>
+
+        <p style="color:var(--text-secondary);margin-bottom:1.25rem;">The pyramid describes the <em>ratio</em> of test types you should aim for. More unit tests, fewer E2E tests.</p>
+
+        <div class="pyramid">
+          <div class="pyramid-level" style="width:35%;background:rgba(239,68,68,0.2);color:#ef4444;border:1px solid rgba(239,68,68,0.3);">E2E / Playwright</div>
+          <div class="pyramid-level" style="width:62%;background:rgba(245,158,11,0.2);color:#f59e0b;border:1px solid rgba(245,158,11,0.3);">Integration (RTL)</div>
+          <div class="pyramid-level" style="width:90%;background:rgba(16,185,129,0.2);color:#10b981;border:1px solid rgba(16,185,129,0.3);">Unit Tests (most of these)</div>
+        </div>
+
+        <table>
+          <thead><tr><th>Type</th><th>What it tests</th><th>Speed</th><th>Cost</th></tr></thead>
+          <tbody>
+            <tr><td><span class="badge green">Unit</span></td><td>One function/component/hook in isolation</td><td>~1ms</td><td>Cheap</td></tr>
+            <tr><td><span class="badge orange">Integration</span></td><td>Multiple units working together (RTL render)</td><td>~50ms</td><td>Medium</td></tr>
+            <tr><td><span class="badge red">E2E</span></td><td>Full user journey in a real browser</td><td>5–30s</td><td>Expensive</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════ -->
+      <!--  4. JEST GLOBALS                                    -->
+      <!-- ═══════════════════════════════════════════════════ -->
+      <section class="section" id="globals">
+        <h2><span class="icon">🌐</span> Jest Globals</h2>
+
+        <p style="color:var(--text-secondary);margin-bottom:1rem;">These are available in every test file without importing anything.</p>
+
+        <table>
+          <thead><tr><th>Function</th><th>Purpose</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td><code>describe(name, fn)</code></td><td>Groups related tests under a label</td><td>Can be nested</td></tr>
+            <tr><td><code>it(name, fn)</code></td><td>Defines a single test case</td><td>Alias: <code>test()</code></td></tr>
+            <tr><td><code>test(name, fn)</code></td><td>Same as <code>it()</code></td><td>Prefer <code>it()</code> for readability</td></tr>
+            <tr><td><code>expect(value)</code></td><td>Wraps a value to call matchers on</td><td>Always pair with a matcher</td></tr>
+            <tr><td><code>beforeEach(fn)</code></td><td>Runs before every test in this block</td><td>Use for setup (create mocks, render, etc.)</td></tr>
+            <tr><td><code>afterEach(fn)</code></td><td>Runs after every test</td><td>Use for cleanup (restore mocks, reset state)</td></tr>
+            <tr><td><code>beforeAll(fn)</code></td><td>Runs once before the first test in this block</td><td>For expensive setup (DB connections, etc.)</td></tr>
+            <tr><td><code>afterAll(fn)</code></td><td>Runs once after the last test</td><td>For expensive teardown</td></tr>
+          </tbody>
+        </table>
+
+        <div class="code-wrap">
+          <div class="code-header">
+            <span class="code-label">Lifecycle hooks — execution order</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <pre><span class="fn">describe</span><span class="p">(</span><span class="s">'MyComponent'</span><span class="p">, () =&gt; {</span>
+  <span class="fn">beforeAll</span><span class="p">(() =&gt; {</span>
+    <span class="c">// runs once — expensive one-time setup</span>
+  <span class="p">});</span>
+
+  <span class="fn">beforeEach</span><span class="p">(() =&gt; {</span>
+    <span class="c">// runs before EVERY it() — fresh mocks, clean DOM</span>
+  <span class="p">});</span>
+
+  <span class="fn">afterEach</span><span class="p">(() =&gt; {</span>
+    <span class="c">// runs after EVERY it() — jest.restoreAllMocks(), cleanup, etc.</span>
+  <span class="p">});</span>
+
+  <span class="fn">afterAll</span><span class="p">(() =&gt; {</span>
+    <span class="c">// runs once after all tests — close connections, etc.</span>
+  <span class="p">});</span>
+
+  <span class="fn">it</span><span class="p">(</span><span class="s">'does something'</span><span class="p">, () =&gt; { </span><span class="c">/* ... */</span><span class="p"> });</span>
+  <span class="fn">it</span><span class="p">(</span><span class="s">'does something else'</span><span class="p">, () =&gt; { </span><span class="c">/* ... */</span><span class="p"> });</span>
+<span class="p">});</span></pre>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3><code>it.only()</code> / <code>test.only()</code></h3>
+            <p>Runs only this test in the file. All others are skipped. Alias: <code>fit()</code>.</p>
+            <p>Useful when debugging a specific failing test. <strong>Never commit <code>.only</code> to main.</strong></p>
+          </div>
+          <div class="card">
+            <h3><code>it.skip()</code> / <code>test.skip()</code></h3>
+            <p>Skips this test. It will show as <em>pending</em> in the output. Alias: <code>xit()</code>.</p>
+            <p>Use to temporarily disable a flaky or work-in-progress test.</p>
+          </div>
+          <div class="card">
+            <h3><code>it.todo(name)</code></h3>
+            <p>A placeholder for a test you plan to write. Shows in output as "todo" so you don't forget.</p>
+          </div>
+          <div class="card">
+            <h3><code>it.each(table)(name, fn)</code></h3>
+            <p>Run the same test with multiple input/output pairs. Great for pure function edge cases.</p>
+            <div class="code-wrap" style="margin-top:0.5rem">
+              <pre style="font-size:0.8rem;padding:0.75rem 1rem"><span class="fn">it</span><span class="p">.</span><span class="m">each</span><span class="p">([</span>
+  <span class="p">[</span><span class="n">0</span><span class="p">, </span><span class="s">'tab-0'</span><span class="p">],</span>
+  <span class="p">[</span><span class="n">1</span><span class="p">, </span><span class="s">'tab-1'</span><span class="p">],</span>
+<span class="p">])(</span><span class="s">'index %i → %s'</span><span class="p">, (</span><span class="v">i</span><span class="p">, </span><span class="v">expected</span><span class="p">) =&gt; {</span>
+  <span class="fn">expect</span><span class="p">(</span><span class="fn">getTabProps</span><span class="p">(</span><span class="v">i</span><span class="p">).</span><span class="m">id</span><span class="p">).</span><span class="m">toBe</span><span class="p">(</span><span class="v">expected</span><span class="p">);</span>
+<span class="p">});</span></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════ -->
+      <!--  5. MATCHERS                                        -->
+      <!-- ═══════════════════════════════════════════════════ -->
+      <section class="section" id="matchers">
+        <h2><span class="icon">✅</span> Matchers</h2>
+
+        <p style="color:var(--text-secondary);margin-bottom:1rem;">A matcher is what you chain onto <code>expect(value)</code>. You can negate any matcher with <code>.not</code>: <code>expect(x).not.toBe(y)</code>.</p>
+
+        <div class="matcher-group">
+          <h4>Equality</h4>
+          <div class="matcher-row"><div class="matcher-name"><code>.toBe(value)</code></div><div class="matcher-desc">Strict equality (<code>===</code>). Use for primitives: numbers, strings, booleans, <code>null</code>.</div></div>
+          <div class="matcher-row"><div class="matcher-name"><code>.toEqual(value)</code></div><div class="matcher-desc">Deep equality. Use for objects and arrays — checks every nested property.</div></div>
+          <div class="matcher-row"><div class="matcher-name"><code>.toStrictEqual(value)</code></div><div class="matcher-desc">Like <code>toEqual</code> but also checks object types (e.g. <code>undefined</code> properties matter).</div></div>
+          <div class="matcher-row"><div class="matcher-name"><code>.toBeUndefined()</code></div><div class="matcher-desc">Passes when value is <code>undefined</code>. Equivalent to <code>.toBe(undefined)</code>.</div></div>
+          <div class="matcher-row"><div class="matcher-name"><code>.toBeNull()</code></div><div class="matcher-desc">Passes when value is <code>null</code>.</div></div>
+          <div class="matcher-row"><div class="matcher-name"><code>.toBeTruthy()</code></div><div class="matcher-desc">Passes for any truthy value (<code>true</code>, non-empty string, non-zero number, object, etc.).</div></div>
+          <div class="matcher-row"><div class="matcher-name"><code>.toBeFalsy()</code></div><div class="matcher-desc">Passes for any falsy value (<code>false</code>, <code>0</code>, <code>''</code>, <code>null</code>, <code>undefined</code>).</div></div>
+        </div>
+
+        <div class="matcher-group">
+          <h4>Numbers</h4>
+          <div class="matcher-row"><div class="matcher-name"><code>.toBeGreaterThan(n)</code></div><div class="matcher-desc">Value &gt; n</div></div>
+          <div class="matcher-row"><div class="matcher-name"><code>.toBeGreaterThanOrEqual(n)</code></div><div class="matcher-desc">Value ≥ n</div></div>
+          <div class="matcher-row"><div class="matcher-name"><code>.toBeLessThan(n)</code></div><div class="matcher-desc">Value &lt; n</div></div>
+          <div class="matcher-row"><div class="matcher-name"><code>.toBeLessThanOrEqual(n)</code></div><div class="matcher-desc">Value ≤ n</div></div>
+          <div class="matcher-row"><div class="matcher-name"><code>.toBeCloseTo(n, digits?)</code></div><div class="matcher-desc">Floating-point comparison. Use instead of <code>toBe</code> for floats to avoid rounding errors.</div></div>
+          <div class="matcher-row"><div class="matcher-name"><code>.toBeNaN()</code></div><div class="matcher-desc">Passes when value is <code>NaN</code>.</div></div>
+        </div>
+
+        <div class="matcher-group">
+          <h4>Strings</h4>
+          <div class="matcher-row"><div class="matcher-name"><code>.toContain(str)</code></div><div class="matcher-desc">String includes <code>str</code> as a substring. Also works on arrays (item membership).</div></div>
+          <div class="matcher-row"><div class="matcher-name"><code>.toMatch(regex | str)</code></div><div class="matcher-desc">String matches a regex or contains the given substring.</div></div>
+          <div class="matcher-row"><div class="matcher-name"><code>.toHaveLength(n)</code></div><div class="matcher-desc">String or array has length <code>n</code>.</div></div>
+        </div>
+
+        <div class="matcher-group">
+          <h4>Arrays &amp; Objects</h4>
+          <div class="matcher-row"><div class="matcher-name"><code>.toContain(item)</code></div><div class="matcher-desc">Array contains the exact item (uses <code>===</code>).</div></div>
+          <div class="matcher-row"><div class="matcher-name"><code>.toContainEqual(item)</code></div><div class="matcher-desc">Array contains an item that deeply equals <code>item</code>.</div></div>
+          <div class="matcher-row"><div class="matcher-name"><code>.toHaveLength(n)</code></div><div class="matcher-desc">Array/string has exactly n elements/characters.</div></div>
+          <div class="matcher-row"><div class="matcher-name"><code>.toHaveProperty(path, val?)</code></div><div class="matcher-desc">Object has the property at <code>path</code> (dot-notation OK). Optionally check its value.</div></div>
+          <div class="matcher-row"><div class="matcher-name"><code>.toMatchObject(subset)</code></div><div class="matcher-desc">Object contains at least these properties. Extra properties are ignored.</div></div>
+        </div>
+
+        <div class="matcher-group">
+          <h4>Errors</h4>
+          <div class="matcher-row"><div class="matcher-name"><code>.toThrow(error?)</code></div><div class="matcher-desc">Function throws when called. Pass a string, regex, or Error class to check the message/type.</div></div>
+        </div>
+
+        <div class="code-wrap">
+          <div class="code-header">
+            <span class="code-label">toThrow — wrap the call in a function!</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <pre><span class="c">// ✅ CORRECT — wrap in a function so Jest can catch the throw</span>
+<span class="fn">expect</span><span class="p">(() =&gt; </span><span class="fn">divide</span><span class="p">(</span><span class="n">1</span><span class="p">, </span><span class="n">0</span><span class="p">)).</span><span class="m">toThrow</span><span class="p">(</span><span class="s">'Cannot divide by zero'</span><span class="p">);</span>
+<span class="fn">expect</span><span class="p">(() =&gt; </span><span class="fn">divide</span><span class="p">(</span><span class="n">1</span><span class="p">, </span><span class="n">0</span><span class="p">)).</span><span class="m">toThrow</span><span class="p">(</span><span class="v">RangeError</span><span class="p">);</span>
+
+<span class="c">// ❌ WRONG — the error propagates before Jest can catch it</span>
+<span class="fn">expect</span><span class="p">(</span><span class="fn">divide</span><span class="p">(</span><span class="n">1</span><span class="p">, </span><span class="n">0</span><span class="p">)).</span><span class="m">toThrow</span><span class="p">();</span>  <span class="c">// already threw, test crashes</span></pre>
+        </div>
+
+        <div class="matcher-group">
+          <h4>jest-dom (DOM-specific)</h4>
+          <p style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:0.75rem;">From <code>@testing-library/jest-dom</code>. Available after importing it in <code>setupTests.ts</code>.</p>
+          <div class="matcher-row"><div class="matcher-name"><code>.toBeInTheDocument()</code></div><div class="matcher-desc">Element exists in the document. Most common RTL assertion.</div></div>
+          <div class="matcher-row"><div class="matcher-name"><code>.toBeVisible()</code></div><div class="matcher-desc">Element is visible (not hidden via display/visibility/opacity).</div></div>
+          <div class="matcher-row"><div class="matcher-name"><code>.toBeDisabled()</code></div><div class="matcher-desc">Form element or button has the <code>disabled</code> attribute.</div></div>
+          <div class="matcher-row"><div class="matcher-name"><code>.toBeEnabled()</code></div><div class="matcher-desc">Form element is not disabled.</div></div>
+          <div class="matcher-row"><div class="matcher-name"><code>.toHaveValue(value)</code></div><div class="matcher-desc">Input/textarea/select has the given value.</div></div>
+          <div class="matcher-row"><div class="matcher-name"><code>.toHaveTextContent(text)</code></div><div class="matcher-desc">Element's text content matches the string or regex.</div></div>
+          <div class="matcher-row"><div class="matcher-name"><code>.toHaveAttribute(attr, val?)</code></div><div class="matcher-desc">Element has the HTML attribute (and optionally the given value).</div></div>
+          <div class="matcher-row"><div class="matcher-name"><code>.toHaveClass(className)</code></div><div class="matcher-desc">Element has the CSS class.</div></div>
+          <div class="matcher-row"><div class="matcher-name"><code>.toHaveFocus()</code></div><div class="matcher-desc">Element currently has focus.</div></div>
+          <div class="matcher-row"><div class="matcher-name"><code>.toBeChecked()</code></div><div class="matcher-desc">Checkbox or radio is checked.</div></div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════ -->
+      <!--  6. ASYNC                                           -->
+      <!-- ═══════════════════════════════════════════════════ -->
+      <section class="section" id="async">
+        <h2><span class="icon">⏳</span> Async Tests</h2>
+
+        <p style="color:var(--text-secondary);margin-bottom:1rem;">Testing asynchronous code (Promises, timers, network requests) requires special handling so Jest waits for everything to settle.</p>
+
+        <div class="code-wrap">
+          <div class="code-header">
+            <span class="code-label">async/await — the modern way</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <pre><span class="c">// Mark the test function as async, then await the result.</span>
+<span class="fn">it</span><span class="p">(</span><span class="s">'loads user data'</span><span class="p">, </span><span class="k">async</span> <span class="p">() =&gt; {</span>
+  <span class="k">const</span> <span class="v">data</span> <span class="p">=</span> <span class="k">await</span> <span class="fn">fetchUser</span><span class="p">(</span><span class="n">1</span><span class="p">);</span>
+  <span class="fn">expect</span><span class="p">(</span><span class="v">data</span><span class="p">.</span><span class="m">name</span><span class="p">).</span><span class="m">toBe</span><span class="p">(</span><span class="s">'Alice'</span><span class="p">);</span>
+<span class="p">});</span></pre>
+        </div>
+
+        <div class="code-wrap">
+          <div class="code-header">
+            <span class="code-label">waitFor — wait for DOM changes</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <pre><span class="k">import</span> <span class="p">{ </span><span class="fn">render</span><span class="p">, </span><span class="fn">screen</span><span class="p">, </span><span class="fn">waitFor</span><span class="p"> } </span><span class="k">from</span> <span class="s">'@testing-library/react'</span><span class="p">;</span>
+
+<span class="fn">it</span><span class="p">(</span><span class="s">'shows the loaded card name'</span><span class="p">, </span><span class="k">async</span> <span class="p">() =&gt; {</span>
+  <span class="fn">render</span><span class="p">(&lt;</span><span class="v">CardDetail</span> <span class="m">id</span><span class="p">=</span><span class="s">"abc"</span> <span class="p">/&gt;);</span>
+
+  <span class="c">// waitFor keeps retrying the callback until it stops throwing</span>
+  <span class="c">// or the timeout (default 1000ms) is reached.</span>
+  <span class="k">await</span> <span class="fn">waitFor</span><span class="p">(() =&gt; {</span>
+    <span class="fn">expect</span><span class="p">(</span><span class="fn">screen</span><span class="p">.</span><span class="m">getByText</span><span class="p">(</span><span class="s">'Charizard'</span><span class="p">)).</span><span class="m">toBeInTheDocument</span><span class="p">();</span>
+  <span class="p">});</span>
+<span class="p">});</span></pre>
+        </div>
+
+        <div class="code-wrap">
+          <div class="code-header">
+            <span class="code-label">findBy* — waitFor shortcut</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <pre><span class="c">// findByRole/findByText etc. return Promises — they wait for the</span>
+<span class="c">// element to appear. Equivalent to waitFor(() => getBy*(...)).</span>
+<span class="fn">it</span><span class="p">(</span><span class="s">'shows loaded content'</span><span class="p">, </span><span class="k">async</span> <span class="p">() =&gt; {</span>
+  <span class="fn">render</span><span class="p">(&lt;</span><span class="v">CardList</span> <span class="p">/&gt;);</span>
+  <span class="k">const</span> <span class="v">item</span> <span class="p">=</span> <span class="k">await</span> <span class="fn">screen</span><span class="p">.</span><span class="m">findByRole</span><span class="p">(</span><span class="s">'listitem'</span><span class="p">);</span>
+  <span class="fn">expect</span><span class="p">(</span><span class="v">item</span><span class="p">).</span><span class="m">toBeInTheDocument</span><span class="p">();</span>
+<span class="p">});</span></pre>
+        </div>
+
+        <div class="code-wrap">
+          <div class="code-header">
+            <span class="code-label">Fake timers — control setTimeout/setInterval</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <pre><span class="fn">beforeEach</span><span class="p">(() =&gt; {</span>
+  <span class="fn">jest</span><span class="p">.</span><span class="m">useFakeTimers</span><span class="p">();</span>  <span class="c">// replace real timers with Jest-controlled ones</span>
+<span class="p">});</span>
+<span class="fn">afterEach</span><span class="p">(() =&gt; {</span>
+  <span class="fn">jest</span><span class="p">.</span><span class="m">useRealTimers</span><span class="p">();</span>  <span class="c">// always restore real timers after</span>
+<span class="p">});</span>
+
+<span class="fn">it</span><span class="p">(</span><span class="s">'debounces the search call'</span><span class="p">, () =&gt; {</span>
+  <span class="k">const</span> <span class="v">onSearch</span> <span class="p">=</span> <span class="fn">jest</span><span class="p">.</span><span class="m">fn</span><span class="p">();</span>
+  <span class="fn">render</span><span class="p">(&lt;</span><span class="v">SearchInput</span> <span class="m">onSearch</span><span class="p">={</span><span class="v">onSearch</span><span class="p">} /&gt;);</span>
+  <span class="fn">fireEvent</span><span class="p">.</span><span class="m">change</span><span class="p">(</span><span class="fn">screen</span><span class="p">.</span><span class="m">getByRole</span><span class="p">(</span><span class="s">'textbox'</span><span class="p">), { </span><span class="m">target</span><span class="p">: { </span><span class="m">value</span><span class="p">:</span> <span class="s">'pika'</span><span class="p"> } });</span>
+
+  <span class="fn">expect</span><span class="p">(</span><span class="v">onSearch</span><span class="p">).</span><span class="m">not</span><span class="p">.</span><span class="m">toHaveBeenCalled</span><span class="p">();</span>  <span class="c">// not called yet</span>
+  <span class="fn">jest</span><span class="p">.</span><span class="m">runAllTimers</span><span class="p">();</span>                      <span class="c">// fast-forward all timers</span>
+  <span class="fn">expect</span><span class="p">(</span><span class="v">onSearch</span><span class="p">).</span><span class="m">toHaveBeenCalledWith</span><span class="p">(</span><span class="s">'pika'</span><span class="p">);</span>
+<span class="p">});</span></pre>
+        </div>
+
+        <div class="box warn">
+          <h5>Rejected Promises</h5>
+          <p>To assert a Promise rejects, either use <code>await expect(promise).rejects.toThrow('msg')</code> or wrap with a try/catch. Without <code>await</code>, Jest won't catch the rejection and the test will give a false positive.</p>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════ -->
+      <!--  7. MOCKS & SPIES                                   -->
+      <!-- ═══════════════════════════════════════════════════ -->
+      <section class="section" id="mocks">
+        <h2><span class="icon">🎭</span> Mock Functions (jest.fn &amp; jest.spyOn)</h2>
+
+        <p style="color:var(--text-secondary);margin-bottom:1rem;">A mock function records every call it receives so you can assert on <em>whether</em> it was called, <em>how many times</em>, and <em>with what arguments</em>.</p>
+
+        <div class="code-wrap">
+          <div class="code-header">
+            <span class="code-label">jest.fn() — creating a mock</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <pre><span class="k">const</span> <span class="v">onSubmit</span> <span class="p">=</span> <span class="fn">jest</span><span class="p">.</span><span class="m">fn</span><span class="p">();</span>          <span class="c">// mock returns undefined by default</span>
+
+<span class="k">const</span> <span class="v">double</span>   <span class="p">=</span> <span class="fn">jest</span><span class="p">.</span><span class="m">fn</span><span class="p">(</span><span class="v">x</span> <span class="p">=&gt;</span> <span class="v">x</span> <span class="p">*</span> <span class="n">2</span><span class="p">);</span>  <span class="c">// mock with a real implementation</span>
+
+<span class="c">// ── Call assertions ────────────────────────────────────</span>
+<span class="fn">expect</span><span class="p">(</span><span class="v">onSubmit</span><span class="p">).</span><span class="m">toHaveBeenCalled</span><span class="p">();</span>
+<span class="fn">expect</span><span class="p">(</span><span class="v">onSubmit</span><span class="p">).</span><span class="m">toHaveBeenCalledTimes</span><span class="p">(</span><span class="n">1</span><span class="p">);</span>
+<span class="fn">expect</span><span class="p">(</span><span class="v">onSubmit</span><span class="p">).</span><span class="m">toHaveBeenCalledWith</span><span class="p">({ </span><span class="m">name</span><span class="p">:</span> <span class="s">'Alice'</span><span class="p"> });</span>
+<span class="fn">expect</span><span class="p">(</span><span class="v">onSubmit</span><span class="p">).</span><span class="m">toHaveBeenLastCalledWith</span><span class="p">({ </span><span class="m">name</span><span class="p">:</span> <span class="s">'Bob'</span><span class="p"> });</span>
+<span class="fn">expect</span><span class="p">(</span><span class="v">onSubmit</span><span class="p">).</span><span class="m">not</span><span class="p">.</span><span class="m">toHaveBeenCalled</span><span class="p">();</span>
+
+<span class="c">// ── Inspecting calls manually ──────────────────────────</span>
+<span class="v">onSubmit</span><span class="p">.</span><span class="m">mock</span><span class="p">.</span><span class="m">calls</span><span class="p">        </span><span class="c">// array of argument arrays for each call</span>
+<span class="v">onSubmit</span><span class="p">.</span><span class="m">mock</span><span class="p">.</span><span class="m">calls</span><span class="p">[</span><span class="n">0</span><span class="p">][</span><span class="n">0</span><span class="p">]</span>  <span class="c">// first argument of the first call</span>
+<span class="v">onSubmit</span><span class="p">.</span><span class="m">mock</span><span class="p">.</span><span class="m">results</span><span class="p">     </span><span class="c">// array of { type, value } for each call's return</span></pre>
+        </div>
+
+        <div class="code-wrap">
+          <div class="code-header">
+            <span class="code-label">Controlling return values</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <pre><span class="k">const</span> <span class="v">fn</span> <span class="p">=</span> <span class="fn">jest</span><span class="p">.</span><span class="m">fn</span><span class="p">();</span>
+
+<span class="v">fn</span><span class="p">.</span><span class="m">mockReturnValue</span><span class="p">(</span><span class="n">42</span><span class="p">);</span>          <span class="c">// always returns 42</span>
+<span class="v">fn</span><span class="p">.</span><span class="m">mockReturnValueOnce</span><span class="p">(</span><span class="n">1</span><span class="p">)          </span><span class="c">// returns 1 first call, then 2 second call</span>
+  <span class="p">.</span><span class="m">mockReturnValueOnce</span><span class="p">(</span><span class="n">2</span><span class="p">);</span>
+
+<span class="v">fn</span><span class="p">.</span><span class="m">mockResolvedValue</span><span class="p">({ </span><span class="m">id</span><span class="p">:</span> <span class="n">1</span><span class="p"> });</span>   <span class="c">// async: returns Promise.resolve(value)</span>
+<span class="v">fn</span><span class="p">.</span><span class="m">mockRejectedValue</span><span class="p">(</span><span class="k">new</span> <span class="fn">Error</span><span class="p">(</span><span class="s">'oops'</span><span class="p">));</span> <span class="c">// async: returns Promise.reject(error)</span>
+
+<span class="v">fn</span><span class="p">.</span><span class="m">mockImplementation</span><span class="p">(</span><span class="v">x</span> <span class="p">=&gt;</span> <span class="v">x</span> <span class="p">*</span> <span class="n">2</span><span class="p">);</span>  <span class="c">// custom logic</span>
+
+<span class="c">// ── Resetting ──────────────────────────────────────────</span>
+<span class="v">fn</span><span class="p">.</span><span class="m">mockClear</span><span class="p">();</span>    <span class="c">// clears call history but keeps implementation</span>
+<span class="v">fn</span><span class="p">.</span><span class="m">mockReset</span><span class="p">();</span>    <span class="c">// clears call history AND removes implementation</span>
+<span class="v">fn</span><span class="p">.</span><span class="m">mockRestore</span><span class="p">();</span>  <span class="c">// only for spyOn — restores the original function</span></pre>
+        </div>
+
+        <div class="code-wrap">
+          <div class="code-header">
+            <span class="code-label">jest.spyOn() — mock a method on an existing object</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <pre><span class="c">// spyOn wraps the existing method so you can watch/control it.</span>
+<span class="c">// The original is still called unless you override it.</span>
+<span class="k">const</span> <span class="v">spy</span> <span class="p">=</span> <span class="fn">jest</span><span class="p">.</span><span class="m">spyOn</span><span class="p">(</span><span class="v">console</span><span class="p">, </span><span class="s">'error'</span><span class="p">).</span><span class="m">mockImplementation</span><span class="p">(() =&gt; {});</span>
+
+<span class="c">// After the test — restore to avoid leaking into other tests.</span>
+<span class="k">afterEach</span><span class="p">(() =&gt; {</span>
+  <span class="fn">jest</span><span class="p">.</span><span class="m">restoreAllMocks</span><span class="p">();</span>
+<span class="p">});</span>
+
+<span class="c">// Common: spy on a module method</span>
+<span class="k">import</span> <span class="p">*</span> <span class="k">as</span> <span class="v">api</span> <span class="k">from</span> <span class="s">'./api'</span><span class="p">;</span>
+<span class="k">const</span> <span class="v">spy</span> <span class="p">=</span> <span class="fn">jest</span><span class="p">.</span><span class="m">spyOn</span><span class="p">(</span><span class="v">api</span><span class="p">, </span><span class="s">'fetchCards'</span><span class="p">).</span><span class="m">mockResolvedValue</span><span class="p">([]);</span>
+<span class="fn">expect</span><span class="p">(</span><span class="v">spy</span><span class="p">).</span><span class="m">toHaveBeenCalledTimes</span><span class="p">(</span><span class="n">1</span><span class="p">);</span></pre>
+        </div>
+
+        <table>
+          <thead><tr><th>Method</th><th>Clears calls?</th><th>Clears implementation?</th><th>Restores original?</th></tr></thead>
+          <tbody>
+            <tr><td><code>mockClear()</code></td><td>Yes</td><td>No</td><td>No</td></tr>
+            <tr><td><code>mockReset()</code></td><td>Yes</td><td>Yes</td><td>No</td></tr>
+            <tr><td><code>mockRestore()</code></td><td>Yes</td><td>Yes</td><td>Yes (spyOn only)</td></tr>
+            <tr><td><code>jest.restoreAllMocks()</code></td><td>Yes (all)</td><td>Yes (all)</td><td>Yes (all spyOn)</td></tr>
+            <tr><td><code>jest.clearAllMocks()</code></td><td>Yes (all)</td><td>No</td><td>No</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════ -->
+      <!--  8. MODULE MOCKING                                  -->
+      <!-- ═══════════════════════════════════════════════════ -->
+      <section class="section" id="module-mocking">
+        <h2><span class="icon">📦</span> Module Mocking</h2>
+
+        <p style="color:var(--text-secondary);margin-bottom:1rem;">Replace entire modules (third-party or internal) with fake versions so your tests don't hit real networks, databases, or browser APIs.</p>
+
+        <div class="code-wrap">
+          <div class="code-header">
+            <span class="code-label">jest.mock() — auto-mock a module</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <pre><span class="c">// IMPORTANT: jest.mock() calls are hoisted to the top of the file</span>
+<span class="c">// by Babel/Jest, even if you write them after imports.</span>
+<span class="fn">jest</span><span class="p">.</span><span class="m">mock</span><span class="p">(</span><span class="s">'./api'</span><span class="p">);</span>  <span class="c">// auto-mocks every export as jest.fn()</span>
+
+<span class="k">import</span> <span class="p">{ </span><span class="v">fetchCards</span><span class="p"> } </span><span class="k">from</span> <span class="s">'./api'</span><span class="p">;</span>
+
+<span class="c">// Now fetchCards is a jest.fn() — give it a return value</span>
+<span class="p">(</span><span class="v">fetchCards</span> <span class="k">as</span> <span class="v">jest</span><span class="p">.</span><span class="v">Mock</span><span class="p">).</span><span class="m">mockResolvedValue</span><span class="p">([{ </span><span class="m">id</span><span class="p">:</span> <span class="n">1</span><span class="p">, </span><span class="m">name</span><span class="p">:</span> <span class="s">'Pikachu'</span><span class="p"> }]);</span></pre>
+        </div>
+
+        <div class="code-wrap">
+          <div class="code-header">
+            <span class="code-label">jest.mock() with a factory function</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <pre><span class="c">// Provide a factory to control exactly what the mock exports</span>
+<span class="fn">jest</span><span class="p">.</span><span class="m">mock</span><span class="p">(</span><span class="s">'react-router-dom'</span><span class="p">, () =&gt; ({</span>
+  <span class="p">...</span><span class="fn">jest</span><span class="p">.</span><span class="m">requireActual</span><span class="p">(</span><span class="s">'react-router-dom'</span><span class="p">),</span>  <span class="c">// keep real exports</span>
+  <span class="m">useNavigate</span><span class="p">:</span> <span class="fn">jest</span><span class="p">.</span><span class="m">fn</span><span class="p">(),</span>                       <span class="c">// override only this</span>
+<span class="p">}));</span>
+
+<span class="c">// Mocking a context — useful for hooks that call useContext</span>
+<span class="fn">jest</span><span class="p">.</span><span class="m">mock</span><span class="p">(</span><span class="s">'../contexts/SDKContext'</span><span class="p">, () =&gt; ({</span>
+  <span class="m">useCardsManager</span><span class="p">:</span> <span class="fn">jest</span><span class="p">.</span><span class="m">fn</span><span class="p">(() =&gt; ({</span>
+    <span class="m">addCardToCollection</span><span class="p">:</span> <span class="fn">jest</span><span class="p">.</span><span class="m">fn</span><span class="p">().</span><span class="m">mockResolvedValue</span><span class="p">(</span><span class="k">undefined</span><span class="p">),</span>
+  <span class="p">})),</span>
+<span class="p">}));</span></pre>
+        </div>
+
+        <div class="code-wrap">
+          <div class="code-header">
+            <span class="code-label">Mocking browser globals (e.g. IntersectionObserver)</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <pre><span class="c">// jsdom doesn't implement IntersectionObserver, fetch, matchMedia, etc.</span>
+<span class="c">// Replace them before your tests run.</span>
+<span class="fn">beforeEach</span><span class="p">(() =&gt; {</span>
+  <span class="v">global</span><span class="p">.</span><span class="v">IntersectionObserver</span> <span class="p">=</span> <span class="fn">jest</span><span class="p">.</span><span class="m">fn</span><span class="p">().</span><span class="m">mockImplementation</span><span class="p">(</span><span class="v">cb</span> <span class="p">=&gt; ({</span>
+    <span class="m">observe</span><span class="p">:</span>    <span class="fn">jest</span><span class="p">.</span><span class="m">fn</span><span class="p">(),</span>
+    <span class="m">unobserve</span><span class="p">:</span>  <span class="fn">jest</span><span class="p">.</span><span class="m">fn</span><span class="p">(),</span>
+    <span class="m">disconnect</span><span class="p">:</span> <span class="fn">jest</span><span class="p">.</span><span class="m">fn</span><span class="p">(),</span>
+  <span class="p">})) </span><span class="k">as</span> <span class="k">unknown</span> <span class="k">as</span> <span class="k">typeof</span> <span class="v">IntersectionObserver</span><span class="p">;</span>
+<span class="p">});</span></pre>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════ -->
+      <!--  9. RTL                                             -->
+      <!-- ═══════════════════════════════════════════════════ -->
+      <section class="section" id="rtl">
+        <h2><span class="icon">⚛️</span> React Testing Library</h2>
+
+        <div class="box info">
+          <h5>Philosophy</h5>
+          <p>Test components <strong>the way a user interacts with them</strong>. Query by visible text, roles, and labels — not by CSS classes or component internals. The more your tests resemble real usage, the more confidence they give.</p>
+        </div>
+
+        <div class="code-wrap">
+          <div class="code-header">
+            <span class="code-label">render() and screen</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <pre><span class="k">import</span> <span class="p">{ </span><span class="fn">render</span><span class="p">, </span><span class="fn">screen</span> <span class="p">} </span><span class="k">from</span> <span class="s">'@testing-library/react'</span><span class="p">;</span>
+
+<span class="c">// render() mounts the component into a real DOM node (via jsdom).</span>
+<span class="c">// It returns utility functions bound to that specific render.</span>
+<span class="k">const</span> <span class="p">{ </span><span class="v">container</span><span class="p">, </span><span class="v">rerender</span><span class="p">, </span><span class="v">unmount</span><span class="p"> } =</span> <span class="fn">render</span><span class="p">(&lt;</span><span class="v">MyComponent</span> <span class="m">prop</span><span class="p">=</span><span class="s">"value"</span> <span class="p">/&gt;);</span>
+
+<span class="c">// screen is the global query object — works across re-renders.</span>
+<span class="c">// Prefer screen over destructuring from render().</span>
+<span class="fn">screen</span><span class="p">.</span><span class="m">getByRole</span><span class="p">(</span><span class="s">'button'</span><span class="p">, { </span><span class="m">name</span><span class="p">:</span> <span class="s">'Submit'</span><span class="p"> });</span>
+
+<span class="c">// rerender() — update props without unmounting</span>
+<span class="fn">rerender</span><span class="p">(&lt;</span><span class="v">MyComponent</span> <span class="m">prop</span><span class="p">=</span><span class="s">"new-value"</span> <span class="p">/&gt;);</span>
+
+<span class="c">// Wrapping in a Redux Provider or Router</span>
+<span class="k">import</span> <span class="p">{ </span><span class="v">Provider</span><span class="p"> } </span><span class="k">from</span> <span class="s">'react-redux'</span><span class="p">;</span>
+<span class="fn">render</span><span class="p">(</span>
+  <span class="p">&lt;</span><span class="v">Provider</span> <span class="m">store</span><span class="p">={</span><span class="v">store</span><span class="p">}&gt;</span>
+    <span class="p">&lt;</span><span class="v">MyComponent</span> <span class="p">/&gt;</span>
+  <span class="p">&lt;/</span><span class="v">Provider</span><span class="p">&gt;</span>
+<span class="p">);</span></pre>
+        </div>
+
+        <div class="code-wrap">
+          <div class="code-header">
+            <span class="code-label">fireEvent vs userEvent</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <pre><span class="k">import</span> <span class="p">{ </span><span class="fn">fireEvent</span><span class="p"> } </span><span class="k">from</span> <span class="s">'@testing-library/react'</span><span class="p">;</span>
+<span class="k">import</span> <span class="v">userEvent</span> <span class="k">from</span> <span class="s">'@testing-library/user-event'</span><span class="p">;</span>
+
+<span class="c">// fireEvent — low-level, fires a single synthetic DOM event</span>
+<span class="fn">fireEvent</span><span class="p">.</span><span class="m">click</span><span class="p">(</span><span class="v">button</span><span class="p">);</span>
+<span class="fn">fireEvent</span><span class="p">.</span><span class="m">change</span><span class="p">(</span><span class="v">input</span><span class="p">, { </span><span class="m">target</span><span class="p">: { </span><span class="m">value</span><span class="p">:</span> <span class="s">'hello'</span><span class="p"> } });</span>
+<span class="fn">fireEvent</span><span class="p">.</span><span class="m">submit</span><span class="p">(</span><span class="v">form</span><span class="p">);</span>
+<span class="fn">fireEvent</span><span class="p">.</span><span class="m">keyDown</span><span class="p">(</span><span class="v">el</span><span class="p">, { </span><span class="m">key</span><span class="p">:</span> <span class="s">'Enter'</span><span class="p">, </span><span class="m">code</span><span class="p">:</span> <span class="s">'Enter'</span><span class="p"> });</span>
+
+<span class="c">// userEvent — higher-level, simulates real user interactions</span>
+<span class="c">// (fires multiple events per action, closer to real browser behaviour)</span>
+<span class="k">const</span> <span class="v">user</span> <span class="p">=</span> <span class="v">userEvent</span><span class="p">.</span><span class="m">setup</span><span class="p">();</span>
+<span class="k">await</span> <span class="v">user</span><span class="p">.</span><span class="m">click</span><span class="p">(</span><span class="v">button</span><span class="p">);</span>
+<span class="k">await</span> <span class="v">user</span><span class="p">.</span><span class="m">type</span><span class="p">(</span><span class="v">input</span><span class="p">, </span><span class="s">'hello'</span><span class="p">);</span>    <span class="c">// types char by char</span>
+<span class="k">await</span> <span class="v">user</span><span class="p">.</span><span class="m">clear</span><span class="p">(</span><span class="v">input</span><span class="p">);</span>
+<span class="k">await</span> <span class="v">user</span><span class="p">.</span><span class="m">selectOptions</span><span class="p">(</span><span class="v">select</span><span class="p">, </span><span class="s">'option-value'</span><span class="p">);</span>
+<span class="k">await</span> <span class="v">user</span><span class="p">.</span><span class="m">keyboard</span><span class="p">(</span><span class="s">'{Enter}'</span><span class="p">);</span></pre>
+        </div>
+
+        <div class="box tip">
+          <h5>Use userEvent over fireEvent when possible</h5>
+          <p><code>userEvent</code> fires the same sequence of events a real browser would (pointerdown → mousedown → mouseup → click + focus events). This catches bugs that <code>fireEvent</code> would miss, since <code>fireEvent</code> fires only a single event.</p>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════ -->
+      <!--  10. QUERY REFERENCE                                -->
+      <!-- ═══════════════════════════════════════════════════ -->
+      <section class="section" id="queries">
+        <h2><span class="icon">🔍</span> Query Reference</h2>
+
+        <p style="color:var(--text-secondary);margin-bottom:1.25rem;">Queries come in three <strong>variants</strong> (getBy / queryBy / findBy) and multiple <strong>types</strong> (Role, LabelText, Text, …). Combine them: <code>getByRole</code>, <code>queryByText</code>, <code>findByLabelText</code>.</p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Variant</th>
+              <th>0 matches</th>
+              <th>1 match</th>
+              <th>&gt;1 matches</th>
+              <th>When to use</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>getBy*</code></td>
+              <td>Throws</td>
+              <td>Returns element</td>
+              <td>Throws</td>
+              <td>Element <strong>must</strong> exist right now</td>
+            </tr>
+            <tr>
+              <td><code>getAllBy*</code></td>
+              <td>Throws</td>
+              <td>Returns array</td>
+              <td>Returns array</td>
+              <td>Multiple elements <strong>must</strong> exist</td>
+            </tr>
+            <tr>
+              <td><code>queryBy*</code></td>
+              <td>Returns <code>null</code></td>
+              <td>Returns element</td>
+              <td>Throws</td>
+              <td>Assert element <strong>does NOT</strong> exist</td>
+            </tr>
+            <tr>
+              <td><code>queryAllBy*</code></td>
+              <td>Returns <code>[]</code></td>
+              <td>Returns array</td>
+              <td>Returns array</td>
+              <td>Assert zero or more elements exist</td>
+            </tr>
+            <tr>
+              <td><code>findBy*</code></td>
+              <td>Rejects</td>
+              <td>Resolves element</td>
+              <td>Rejects</td>
+              <td>Element appears <strong>asynchronously</strong></td>
+            </tr>
+            <tr>
+              <td><code>findAllBy*</code></td>
+              <td>Rejects</td>
+              <td>Resolves array</td>
+              <td>Resolves array</td>
+              <td>Multiple elements appear async</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3 style="margin: 1.5rem 0 0.75rem; font-size: 1rem;">Query Types — priority order (use the highest that applies)</h3>
+
+        <table>
+          <thead><tr><th>#</th><th>Query</th><th>Finds</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td><code>getByRole(role, {name?})</code></td><td>By ARIA role</td><td>Best choice. Mirrors how screen readers see the page. <code>name</code> is the accessible name.</td></tr>
+            <tr><td>2</td><td><code>getByLabelText(text)</code></td><td>Form element by its <code>&lt;label&gt;</code></td><td>Great for inputs. Encourages accessible markup.</td></tr>
+            <tr><td>3</td><td><code>getByPlaceholderText(text)</code></td><td>Input by placeholder</td><td>Weaker than label — use only when no label exists.</td></tr>
+            <tr><td>4</td><td><code>getByText(text)</code></td><td>By visible text content</td><td>Good for buttons and headings. Accepts regex.</td></tr>
+            <tr><td>5</td><td><code>getByDisplayValue(value)</code></td><td>Input/select by current value</td><td>Useful for pre-filled forms.</td></tr>
+            <tr><td>6</td><td><code>getByAltText(text)</code></td><td>Image by alt attribute</td><td>For &lt;img&gt; and &lt;area&gt; elements.</td></tr>
+            <tr><td>7</td><td><code>getByTitle(text)</code></td><td>By title attribute</td><td>Not visible to all users. Avoid if possible.</td></tr>
+            <tr><td>8</td><td><code>getByTestId(id)</code></td><td>By <code>data-testid</code> attribute</td><td>Last resort. Add <code>data-testid="..."</code> to the element.</td></tr>
+          </tbody>
+        </table>
+
+        <div class="code-wrap">
+          <div class="code-header">
+            <span class="code-label">Common role values</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <pre><span class="c">// HTML element → implicit ARIA role</span>
+<span class="c">// &lt;button&gt;     → button</span>
+<span class="c">// &lt;a href&gt;     → link</span>
+<span class="c">// &lt;input&gt;      → textbox (type=text), spinbutton (type=number), checkbox, radio</span>
+<span class="c">// &lt;select&gt;     → combobox</span>
+<span class="c">// &lt;textarea&gt;   → textbox</span>
+<span class="c">// &lt;h1&gt;–&lt;h6&gt;   → heading  (use { level: 1 } to target specific level)</span>
+<span class="c">// &lt;ul&gt;/&lt;ol&gt;   → list</span>
+<span class="c">// &lt;li&gt;         → listitem</span>
+<span class="c">// &lt;nav&gt;        → navigation</span>
+<span class="c">// &lt;main&gt;       → main</span>
+<span class="c">// &lt;img&gt;        → img</span>
+<span class="c">// &lt;form&gt;       → form (needs accessible name)</span>
+
+<span class="fn">screen</span><span class="p">.</span><span class="m">getByRole</span><span class="p">(</span><span class="s">'button'</span><span class="p">, { </span><span class="m">name</span><span class="p">:</span> <span class="s">'Submit'</span><span class="p"> });</span>
+<span class="fn">screen</span><span class="p">.</span><span class="m">getByRole</span><span class="p">(</span><span class="s">'heading'</span><span class="p">, { </span><span class="m">level</span><span class="p">:</span> <span class="n">2</span><span class="p"> });</span>
+<span class="fn">screen</span><span class="p">.</span><span class="m">getByRole</span><span class="p">(</span><span class="s">'textbox'</span><span class="p">, { </span><span class="m">name</span><span class="p">:</span> <span class="s">'Email'</span><span class="p"> });</span>
+<span class="fn">screen</span><span class="p">.</span><span class="m">getByRole</span><span class="p">(</span><span class="s">'checkbox'</span><span class="p">, { </span><span class="m">name</span><span class="p">:</span> <span class="s">'Remember me'</span><span class="p">, </span><span class="m">checked</span><span class="p">:</span> <span class="k">true</span><span class="p"> });</span></pre>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════ -->
+      <!--  11. HOOKS                                          -->
+      <!-- ═══════════════════════════════════════════════════ -->
+      <section class="section" id="hooks">
+        <h2><span class="icon">🪝</span> Testing Custom Hooks</h2>
+
+        <p style="color:var(--text-secondary);margin-bottom:1rem;">Hooks can only be called inside a React component. <code>renderHook()</code> creates a minimal wrapper component for you, so you can call the hook and inspect its return value.</p>
+
+        <div class="code-wrap">
+          <div class="code-header">
+            <span class="code-label">renderHook — basic usage</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <pre><span class="k">import</span> <span class="p">{ </span><span class="fn">renderHook</span><span class="p">, </span><span class="fn">act</span><span class="p"> } </span><span class="k">from</span> <span class="s">'@testing-library/react'</span><span class="p">;</span>
+<span class="k">import</span> <span class="p">{ </span><span class="v">useCounter</span><span class="p"> } </span><span class="k">from</span> <span class="s">'./useCounter'</span><span class="p">;</span>
+
+<span class="fn">it</span><span class="p">(</span><span class="s">'increments the counter'</span><span class="p">, () =&gt; {</span>
+  <span class="c">// 1. renderHook calls the hook inside a wrapper component</span>
+  <span class="k">const</span> <span class="p">{ </span><span class="v">result</span><span class="p"> } =</span> <span class="fn">renderHook</span><span class="p">(() =&gt; </span><span class="fn">useCounter</span><span class="p">());</span>
+
+  <span class="c">// 2. result.current is the hook's current return value</span>
+  <span class="fn">expect</span><span class="p">(</span><span class="v">result</span><span class="p">.</span><span class="m">current</span><span class="p">.</span><span class="m">count</span><span class="p">).</span><span class="m">toBe</span><span class="p">(</span><span class="n">0</span><span class="p">);</span>
+
+  <span class="c">// 3. Wrap state-changing calls in act() — flushes React updates</span>
+  <span class="fn">act</span><span class="p">(() =&gt; {</span>
+    <span class="v">result</span><span class="p">.</span><span class="m">current</span><span class="p">.</span><span class="m">increment</span><span class="p">();</span>
+  <span class="p">});</span>
+
+  <span class="fn">expect</span><span class="p">(</span><span class="v">result</span><span class="p">.</span><span class="m">current</span><span class="p">.</span><span class="m">count</span><span class="p">).</span><span class="m">toBe</span><span class="p">(</span><span class="n">1</span><span class="p">);</span>
+<span class="p">});</span></pre>
+        </div>
+
+        <div class="code-wrap">
+          <div class="code-header">
+            <span class="code-label">renderHook with props + rerender</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <pre><span class="k">const</span> <span class="p">{ </span><span class="v">result</span><span class="p">, </span><span class="v">rerender</span><span class="p"> } =</span> <span class="fn">renderHook</span><span class="p">(</span>
+  <span class="p">({ </span><span class="v">step</span><span class="p"> }) =&gt; </span><span class="fn">useCounter</span><span class="p">({ </span><span class="v">step</span><span class="p"> }),</span>
+  <span class="p">{ </span><span class="m">initialProps</span><span class="p">: { </span><span class="m">step</span><span class="p">:</span> <span class="n">1</span><span class="p"> } }</span>
+<span class="p">);</span>
+
+<span class="c">// Change the props passed to the hook and re-evaluate it</span>
+<span class="fn">rerender</span><span class="p">({ </span><span class="m">step</span><span class="p">:</span> <span class="n">5</span><span class="p"> });</span>
+<span class="fn">expect</span><span class="p">(</span><span class="v">result</span><span class="p">.</span><span class="m">current</span><span class="p">.</span><span class="m">step</span><span class="p">).</span><span class="m">toBe</span><span class="p">(</span><span class="n">5</span><span class="p">);</span></pre>
+        </div>
+
+        <div class="code-wrap">
+          <div class="code-header">
+            <span class="code-label">renderHook with a provider wrapper (Redux, Context, Router)</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <pre><span class="k">import</span> <span class="p">{ </span><span class="v">Provider</span><span class="p"> } </span><span class="k">from</span> <span class="s">'react-redux'</span><span class="p">;</span>
+<span class="k">import</span> <span class="p">{ </span><span class="v">store</span><span class="p"> } </span><span class="k">from</span> <span class="s">'../stores/store'</span><span class="p">;</span>
+
+<span class="k">const</span> <span class="v">wrapper</span> <span class="p">=</span> <span class="p">({ </span><span class="v">children</span><span class="p"> }) =&gt; (</span>
+  <span class="p">&lt;</span><span class="v">Provider</span> <span class="m">store</span><span class="p">={</span><span class="v">store</span><span class="p">}&gt;{</span><span class="v">children</span><span class="p">}&lt;/</span><span class="v">Provider</span><span class="p">&gt;</span>
+<span class="p">);</span>
+
+<span class="k">const</span> <span class="p">{ </span><span class="v">result</span><span class="p"> } =</span> <span class="fn">renderHook</span><span class="p">(() =&gt; </span><span class="fn">useCollection</span><span class="p">(), { </span><span class="v">wrapper</span><span class="p"> });</span></pre>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════ -->
+      <!--  12. COVERAGE                                       -->
+      <!-- ═══════════════════════════════════════════════════ -->
+      <section class="section" id="coverage">
+        <h2><span class="icon">📊</span> Code Coverage</h2>
+
+        <p style="color:var(--text-secondary);margin-bottom:1rem;">Coverage measures what percentage of your code is <em>executed</em> during tests. It's a useful indicator, not a goal.</p>
+
+        <div class="code-wrap">
+          <div class="code-header">
+            <span class="code-label">Running coverage</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <pre><span class="c"># Run all tests with coverage report</span>
+npx jest --coverage
+
+<span class="c"># Run from Nx</span>
+npx nx test @card-collection-manager-app/client --coverage</pre>
+        </div>
+
+        <table>
+          <thead><tr><th>Metric</th><th>What it measures</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Statements</strong></td><td>Percentage of code statements executed</td></tr>
+            <tr><td><strong>Branches</strong></td><td>Percentage of if/else/ternary branches taken (both true and false paths)</td></tr>
+            <tr><td><strong>Functions</strong></td><td>Percentage of functions called at least once</td></tr>
+            <tr><td><strong>Lines</strong></td><td>Percentage of source lines executed</td></tr>
+          </tbody>
+        </table>
+
+        <div class="box warn">
+          <h5>100% coverage is not the goal</h5>
+          <p>A test can execute a line without meaningfully testing it. Focus on testing <em>behaviour</em>. A 70% coverage with tests that assert real outcomes is better than 100% coverage with empty <code>it('works', () =&gt; {})</code> tests.</p>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════ -->
+      <!--  13. PATTERNS & TIPS                                -->
+      <!-- ═══════════════════════════════════════════════════ -->
+      <section class="section" id="patterns">
+        <h2><span class="icon">💡</span> Patterns &amp; Tips</h2>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>Always restore mocks</h3>
+            <p>In <code>afterEach</code>, call <code>jest.restoreAllMocks()</code>. This prevents mock implementations from leaking between tests and causing false positives.</p>
+          </div>
+          <div class="card">
+            <h3>One assertion per test</h3>
+            <p>Tests with a single <code>expect</code> are easier to name and debug. When a test fails, the failure message tells you exactly what broke.</p>
+          </div>
+          <div class="card">
+            <h3>Avoid testing implementation</h3>
+            <p>Don't assert on class names, internal state, or which private method was called. Test <em>outputs</em> and <em>observable side effects</em> only.</p>
+          </div>
+          <div class="card">
+            <h3>Use <code>debug()</code> when stuck</h3>
+            <p><code>screen.debug()</code> prints the current DOM to the console — indispensable when a query isn't finding what you expect.</p>
+            <div class="code-wrap" style="margin-top:0.5rem">
+              <pre style="font-size:0.8rem;padding:0.6rem 1rem"><span class="fn">screen</span><span class="p">.</span><span class="m">debug</span><span class="p">();</span>           <span class="c">// full DOM</span>
+<span class="fn">screen</span><span class="p">.</span><span class="m">debug</span><span class="p">(</span><span class="v">element</span><span class="p">);</span>   <span class="c">// specific element</span></pre>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Escape hatch: <code>container</code></h3>
+            <p>If no role/text query works, <code>render()</code> returns a <code>container</code> DOM node you can use with standard DOM APIs: <code>container.querySelector('svg')</code>.</p>
+          </div>
+          <div class="card">
+            <h3>Custom render helper</h3>
+            <p>Create a <code>test-utils.tsx</code> that wraps <code>render()</code> with your app's providers (Redux, Router, Theme). Import from there instead of RTL directly.</p>
+          </div>
+          <div class="card">
+            <h3>Never use <code>.only</code> in CI</h3>
+            <p><code>it.only</code> skips all other tests in the file — if committed, it silently prevents those tests from running in CI. Add an ESLint rule or a pre-commit hook to catch this.</p>
+          </div>
+          <div class="card">
+            <h3>Keep tests next to source</h3>
+            <p>Co-locate <code>MyComponent.test.tsx</code> next to <code>MyComponent.tsx</code>. This makes tests easy to find and keeps context clear when reading either file.</p>
+          </div>
+        </div>
+
+        <div class="code-wrap" style="margin-top:1.5rem">
+          <div class="code-header">
+            <span class="code-label">Custom render helper — test-utils.tsx</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <pre><span class="k">import</span> <span class="p">{ </span><span class="fn">render</span><span class="p">, </span><span class="k">type</span> <span class="v">RenderOptions</span><span class="p"> } </span><span class="k">from</span> <span class="s">'@testing-library/react'</span><span class="p">;</span>
+<span class="k">import</span> <span class="p">{ </span><span class="v">Provider</span><span class="p"> } </span><span class="k">from</span> <span class="s">'react-redux'</span><span class="p">;</span>
+<span class="k">import</span> <span class="p">{ </span><span class="v">MemoryRouter</span><span class="p"> } </span><span class="k">from</span> <span class="s">'react-router-dom'</span><span class="p">;</span>
+<span class="k">import</span> <span class="p">{ </span><span class="v">store</span><span class="p"> } </span><span class="k">from</span> <span class="s">'../stores/store'</span><span class="p">;</span>
+
+<span class="k">function</span> <span class="fn">AllProviders</span><span class="p">({ </span><span class="v">children</span><span class="p"> }: { </span><span class="v">children</span><span class="p">: </span><span class="v">React</span><span class="p">.</span><span class="v">ReactNode</span><span class="p"> }) {</span>
+  <span class="k">return</span> <span class="p">(</span>
+    <span class="p">&lt;</span><span class="v">Provider</span> <span class="m">store</span><span class="p">={</span><span class="v">store</span><span class="p">}&gt;</span>
+      <span class="p">&lt;</span><span class="v">MemoryRouter</span><span class="p">&gt;{</span><span class="v">children</span><span class="p">}&lt;/</span><span class="v">MemoryRouter</span><span class="p">&gt;</span>
+    <span class="p">&lt;/</span><span class="v">Provider</span><span class="p">&gt;</span>
+  <span class="p">);</span>
+<span class="p">}</span>
+
+<span class="c">// Re-export everything from RTL, but override render</span>
+<span class="k">export</span> <span class="p">*</span> <span class="k">from</span> <span class="s">'@testing-library/react'</span><span class="p">;</span>
+<span class="k">export const</span> <span class="fn">renderWithProviders</span> <span class="p">=</span> <span class="p">(</span><span class="v">ui</span><span class="p">: </span><span class="v">React</span><span class="p">.</span><span class="v">ReactElement</span><span class="p">, </span><span class="v">opts</span><span class="p">?: </span><span class="v">RenderOptions</span><span class="p">) =&gt;</span>
+  <span class="fn">render</span><span class="p">(</span><span class="v">ui</span><span class="p">, { </span><span class="m">wrapper</span><span class="p">:</span> <span class="v">AllProviders</span><span class="p">, ...</span><span class="v">opts</span><span class="p"> });</span></pre>
+        </div>
+      </section>
+
+    </div><!-- /content -->
+
+    <footer>
+      Jest 30 · @testing-library/react 16 · jsdom · Generated for Card Collection Manager App
+    </footer>
+  </main>
+
+</div><!-- /page -->
+
+<script>
+  // ── Copy button ────────────────────────────────────────────
+  function copyCode(btn) {
+    const pre = btn.closest('.code-wrap').querySelector('pre');
+    navigator.clipboard.writeText(pre.innerText).then(() => {
+      btn.textContent = 'Copied!';
+      setTimeout(() => btn.textContent = 'Copy', 1800);
+    });
+  }
+
+  // ── Active sidebar link on scroll ─────────────────────────
+  const sections = document.querySelectorAll('.section');
+  const navLinks = document.querySelectorAll('aside nav a');
+
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        navLinks.forEach(a => a.classList.remove('active'));
+        const link = document.querySelector(`aside nav a[href="#${entry.target.id}"]`);
+        if (link) link.classList.add('active');
+      }
+    });
+  }, { threshold: 0.35 });
+
+  sections.forEach(s => observer.observe(s));
+</script>
+</body>
+</html>
