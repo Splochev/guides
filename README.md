@@ -17,6 +17,9 @@ A personal reference for system design interviews — terminology, videos, readi
 | **Idempotency** | Same request can be repeated safely without side effects |
 | **Exactly-Once / At-Least-Once / At-Most-Once** | Message delivery guarantees |
 | **Backpressure** | Handling overload when consumers are slow |
+| **ETL** | Extract; Transfer; Load |
+| **ELT** | Extract; Load; Transfer |
+
 
 ---
 
